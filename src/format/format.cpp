@@ -106,6 +106,7 @@ SourceFormatResult FormatSourceText(
     FormatModel model = ParseFormatModel(text, config, lint && config.lint.Active() ? &result.lint : nullptr, lintOnly);
     if (!model.parse.ok) {
         result.ok = false;
+        result.macroSuggestions = std::move(model.parse.macroSuggestions);
         result.error = model.parse.error.empty() ? "parser setup failed" : model.parse.error;
         return result;
     }

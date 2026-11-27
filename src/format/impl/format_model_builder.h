@@ -6,6 +6,6 @@
 
 #include "format/impl/format_model.h"
 
-ParseResult ValidateParseTree(TSNode root);
+ParseResult ValidateParseTree(TSNode root, std::string_view source);
 
 FormatModel BuildFormatModel(TSNode root, std::unique_ptr<std::string> sourceText);

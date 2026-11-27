@@ -1,0 +1,61 @@
+<stdin>: parse failed at 1:1
+  | // case: declaration_modifier
+  | ^
+<stdin>: hint at 2:5: if 'customConvention' is a macro, consider adding it to MacroCategories.DeclarationModifierMacros list; the token can annotate a declaration.
+  | int customConvention Callback(int value) { return value; }
+  |     ^
+<stdin>: hint at 5:5: if 'customCheck' is a macro, consider adding it to MacroCategories.StatementArgumentMacros list; the invocation contains a statement or declaration argument.
+  |     customCheck(auto value = Read(), Error);
+  |     ^
+<stdin>: hint at 6:5: if 'customCheck' is a macro, consider adding it to MacroCategories.StatementArgumentMacros list; the invocation contains a statement or declaration argument.
+  |     customCheck(ns::Value value(input), Error);
+  |     ^
+<stdin>: hint at 9:1: if 'customNamespace' is a macro, consider adding it to MacroCategories.NamespaceMacros list; the following body can contain declarations.
+  | customNamespace(Store) {
+  | ^
+<stdin>: hint at 13:1: if 'customClassBegin' is a macro, consider adding it to MacroCategories.ClassBeginMacros list; the token can supply a class opening boundary.
+  | customClassBegin(Store)
+  | ^
+<stdin>: hint at 18:1: if 'customClassEnd' is a macro, consider adding it to MacroCategories.ClassEndMacros list; the token can supply a class closing boundary.
+  | customClassEnd(Store)
+  | ^
+<stdin>: hint at 21:5: if 'customMethod' is a macro, consider adding it to MacroCategories.MethodDeclarationMacros list; the arguments can describe a method signature.
+  |     customMethod(virtual void, Call, (), (const));
+  |     ^
+<stdin>: hint at 25:5: if 'customIf' is a macro, consider adding it to MacroCategories.IfHeaderMacros list; the invocation can supply a conditional header.
+  |     customIf(ready) { Work(); } else { Fallback(); }
+  |     ^
+<stdin>: hint at 28:34: if 'customDiscard' is a macro, consider adding it to MacroCategories.StatementPrefixMacros list; the token can prefix the following statement.
+  | void Discard(Message& message) { customDiscard message.Parse(); }
+  |                                  ^
+<stdin>: hint at 30:5: if 'customDefer' is a macro, consider adding it to MacroCategories.StatementPrefixMacros list; the token can prefix the following statement.
+  |     customDefer { Cleanup(); };
+  |     ^
+<stdin>: hint at 34:5: if 'customRaise' is a macro, consider adding it to MacroCategories.ExpressionPrefixMacros list; the token can prefix the following expression.
+  |     customRaise Error() << "first";
+  |     ^
+<stdin>: hint at 35:5: if 'customRaise' is a macro, consider adding it to MacroCategories.ExpressionPrefixMacros list; the token can prefix the following expression.
+  |     customRaise Error() << "second";
+  |     ^
+<stdin>: hint at 37:31: if 'customRaise' is a macro, consider adding it to MacroCategories.ExpressionPrefixMacros list; the token can prefix the following expression.
+  | auto value = ready ? Read() : customRaise Error();
+  |                               ^
+<stdin>: hint at 38:14: if 'customFields' is a macro, consider adding it to MacroCategories.ExpressionPrefixMacros list; the token can prefix the following expression.
+  | bool valid = customFields(CHECK) true;
+  |              ^
+<stdin>: hint at 40:34: if 'customArguments' is a macro, consider adding it to MacroCategories.ExpressionContinuationMacros list; the token can continue the preceding expression.
+  | constexpr auto value = ns::Build customArguments;
+  |                                  ^
+<stdin>: hint at 43:26: if 'customSuffix' is a macro, consider adding it to MacroCategories.ItemSuffixMacros list; the token can attach to the preceding complete item.
+  |     if (ready) wrap() {} customSuffix; else {}
+  |                          ^
+<stdin>: hint at 48:5: if 'customEmit' is a macro, consider adding it to MacroCategories.ItemMacros list; the token can supply a separate item or list fragment.
+  |     customEmit
+  |     ^
+<stdin>: hint at 52:20: if 'customTokens' is a macro, consider adding it to MacroCategories.PreprocessorArgumentMacros list; the invocation may require arguments to be treated as preprocessing tokens.
+  | const char* text = customTokens(# value);
+  |                    ^
+<stdin>: hint at 54:1: if 'customType' is a macro, consider adding it to MacroCategories.TypeSpecifierMacros list; the invocation can supply a type.
+  | customType(T) *value = nullptr;
+  | ^
+Tip: use --auto-config <path> to add suggested macro entries to a .cpp-format configuration; review the entries and rerun.

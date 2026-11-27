@@ -145,6 +145,12 @@ std::optional<FormatOptions> ParseFormatArgs(int argc, char** argv, std::string&
             if (!AppendFilesFromList(argv[++index], options, error)) {
                 return std::nullopt;
             }
+        } else if (arg == "--auto-config") {
+            if (index + 1 >= argc || argv[index + 1][0] == '\0' || argv[index + 1][0] == '-') {
+                error = "--auto-config requires a path";
+                return std::nullopt;
+            }
+            options.autoconfigPath = AbsolutePath(argv[++index]);
         } else if (arg == "--style") {
             if (index + 1 >= argc) {
                 error = "--style requires a value";
@@ -183,6 +189,10 @@ std::optional<FormatOptions> ParseFormatArgs(int argc, char** argv, std::string&
         }
         if (!options.dumpFile.has_value() && !options.readStdin) {
             error = std::string(optionName) + " requires a file unless combined with --stdin";
+            return std::nullopt;
+        }
+        if (options.autoconfigPath.has_value()) {
+            error = std::string(optionName) + " is incompatible with --auto-config";
             return std::nullopt;
         }
         if (options.concurrencyProvided) {
@@ -242,6 +252,14 @@ void PrintFormatUsage(FILE* out) {
     std::fprintf(out, "Configuration:\n");
     std::fprintf(out, "  --style <config-file>   Use this .cpp-format file for every input.\n");
     std::fprintf(out, "                          By default, searches upward from each input for .cpp-format.\n");
+    std::fprintf(
+        out, "  --auto-config <config-file> Merge inferred macro entries into this .cpp-format file after processing.\n"
+    );
+    std::fprintf(
+        out,
+        "                          Creates it when needed; preserves settings and comments, deduplicates entries.\n"
+    );
+    std::fprintf(out, "                          Leaves the file untouched when there are no additions.\n");
     std::fprintf(out, "\n");
     std::fprintf(out, "Other options:\n");
     std::fprintf(out, "  --no-lint               Skip configured lint checks before formatting.\n");

@@ -9,6 +9,7 @@
 #include <tree_sitter_cpp.h>
 
 #include "format/impl/format_config.h"
+#include "format/impl/format_auto_config.h"
 #include "format/impl/format_model_builder.h"
 
 namespace {
@@ -140,17 +141,38 @@ FormatModel ParseFormatModel(
     }
     const std::unique_ptr<TSTree, decltype(&ts_tree_delete)> ownedTree(tree, ts_tree_delete);
     const TSNode root = ts_tree_root_node(tree);
+    auto addSuggestions = [&](FormatModel model) {
+        if (!model.parse.ok) {
+            model.parse.error += SuggestMacroConfiguration(
+                root,
+                *model.sourceText,
+                config,
+                [&](const FormatterConfig& trial) {
+                    const ParseConfigScope scope(trial);
+                    ts_parser_reset(parser);
+                    ts_parser_set_timeout_micros(parser, 500000);
+                    TSTree* trialTree = ts_parser_parse_string(
+                        parser, nullptr, model.sourceText->data(), static_cast<uint32_t>(model.sourceText->size())
+                    );
+                    ts_parser_set_timeout_micros(parser, 0);
+                    return trialTree;
+                },
+                &model.parse.macroSuggestions
+            );
+        }
+        return model;
+    };
     if (!lintOnly && lint == nullptr) {
-        return BuildFormatModel(root, std::move(sourceText));
+        return addSuggestions(BuildFormatModel(root, std::move(sourceText)));
     }
     FormatModel model;
-    model.parse = ValidateParseTree(root);
+    model.parse = ValidateParseTree(root, *sourceText);
     if (model.parse.ok && lint != nullptr && config.lint.Active()) {
         *lint = LintSyntaxTree(root, *sourceText, config.lint);
     }
     if (lintOnly || !model.parse.ok || (lint != nullptr && !lint->empty())) {
         model.sourceText = std::move(sourceText);
-        return model;
+        return addSuggestions(std::move(model));
     }
-    return BuildFormatModel(root, std::move(sourceText));
+    return addSuggestions(BuildFormatModel(root, std::move(sourceText)));
 }

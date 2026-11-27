@@ -35,6 +35,8 @@ golden output fixtures are also reparsed with their owning style and must format
 back to the same text. This idempotence check catches formatter output that
 looks correct once but cannot be accepted as stable input.
 
+`format_auto_config_input.cpp` and `format_auto_config_output.txt` cover all macro suggestion categories. The complete input is parsed in one pass with empty configuration, with examples in separate top-level declarations so recovery must work across them. The runner checks exact diagnostics and verifies that applying all suggestions makes the complete file parse and format idempotently.
+
 Golden fixtures are not compiled. Use `static_assert` only to exercise its
 syntax and layout, not to check types, values, or initialization. Omit library
 includes needed only for compilation and macro cleanup `#undef` directives

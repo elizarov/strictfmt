@@ -29,6 +29,19 @@ struct BuilderChainProfile {
     std::vector<std::string> bindToNext;
 };
 
+struct MacroConfigurationSuggestion {
+    std::string category;
+    std::string name;
+};
+
+// Merge inferred entries without changing unrelated configuration text.
+bool SaveMacroConfigurationSuggestions(
+    std::string_view path,
+    const std::vector<MacroConfigurationSuggestion>& suggestions,
+    size_t& added,
+    std::string& error
+);
+
 struct FormatterConfig {
     LintConfig lint;
     int columnLimit = 120;

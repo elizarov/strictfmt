@@ -8,10 +8,12 @@
 #include <vector>
 
 #include "format/impl/format_syntax_info.h"
+#include "format/impl/format_config.h"
 
 struct ParseResult {
     bool ok = false;
     std::string error;
+    std::vector<MacroConfigurationSuggestion> macroSuggestions;
 };
 
 struct PrintToken;

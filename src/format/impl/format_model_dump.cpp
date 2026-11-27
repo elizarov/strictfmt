@@ -1,3 +1,4 @@
+#include "format/impl/format_auto_config.h"
 #include "format/impl/format_model_dump.h"
 
 #include <cstdio>
@@ -126,6 +127,7 @@ int DumpTreeText(
                 commandName.data(),
                 error.c_str()
             );
+            PrintMacroConfigurationTip(errorOutput, model.parse.macroSuggestions);
             return 1;
         }
         std::fprintf(
@@ -146,6 +148,7 @@ int DumpTreeText(
     std::fprintf(
         errorOutput, "%.*s: parse failed: %s\n", static_cast<int>(commandName.size()), commandName.data(), error.c_str()
     );
+    PrintMacroConfigurationTip(errorOutput, model.parse.macroSuggestions);
     return 1;
 }
 

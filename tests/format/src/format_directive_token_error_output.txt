@@ -1,3 +1,9 @@
 <stdin>: parse failed at 3:1 near literal_suffix
+  | _suffix};
+  | ^
 <stdin>: parse failed at 6:1 near literal_suffix
+  | _suffix};
+  | ^
 <stdin>: parse failed at 9:1 near literal_suffix
+  | _suffix};
+  | ^

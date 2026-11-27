@@ -56,6 +56,7 @@ Dump modes help inspect parsing and layout decisions. A syntax-tree dump include
 
 - `--style <config-file>` uses the specified configuration file for every input. The path is resolved to an absolute path. The special values `file` and `file:<path>` are rejected; pass the formatter configuration path directly instead.
 - When `--style` is omitted, file inputs and file dump modes search upward from the source file for `.cpp-format`; `--stdin`, including stdin dump modes, searches upward from `--stdin-filename` when provided, otherwise from the current working directory.
+- `--auto-config <config-file>` merges inferred macro entries into the specified `.cpp-format` file after processing, creating it when needed. It preserves unrelated settings and comments, deduplicates entries (including inherited entries and matching prefix globs), and leaves the file untouched when there are no additions.
 
 Configuration syntax, inheritance, and `.cpp-format-ignore` behavior
 are specified in [config.md](config.md).
@@ -97,6 +98,10 @@ but has no progress display. Stdin lint-only and dump modes print neither.
 
 ## Diagnostics and Failures
 
+Parse failures include the source line and a caret at the recovery location.
+Context-based [macro configuration suggestions](auto_config.md) may follow, with a
+separate location for each occurrence. Suggestions never suppress the failure.
+
 Lint diagnostics go to stderr as
 `path:line:column: error: message [identifier-naming:rule]`. Lines and byte columns
 are one-based and refer to the input. Diagnostics follow the input-file order
@@ -118,3 +123,5 @@ with `-` must be passed in a spelling that does not begin with `-`, such as
 - `0` means formatting, linting, checking, help, or no-input usage completed successfully.
 - `1` means processing failed for source-level reasons, including lint violations, input parse errors, output validation errors, read or write failures, or dry-run/diff inputs that require formatting changes.
 - `2` means command-line usage, input discovery, file-list reading, configuration loading, or configuration parsing failed.
+
+Runs with failed parses that produce macro configuration suggestions end with a reminder about `--auto-config <path>` on stderr. Errors without such suggestions and formatting differences alone do not trigger the reminder.

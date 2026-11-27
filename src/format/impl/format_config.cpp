@@ -777,3 +777,100 @@ bool FormatStyleCache::IsIgnored(std::string_view path, std::string& error) {
     }
     return cachedIgnore->second.Ignores(path);
 }
+
+bool SaveMacroConfigurationSuggestions(
+    std::string_view path,
+    const std::vector<MacroConfigurationSuggestion>& suggestions,
+    size_t& added,
+    std::string& error
+) {
+    added = 0;
+    if (suggestions.empty()) {
+        return true;
+    }
+    std::string text;
+    FormatterConfig config;
+    if (FileExists(path)) {
+        std::vector<std::string> stack;
+        auto loaded = LoadConfigFile(path, error, stack);
+        if (!loaded) {
+            return false;
+        }
+        config = std::move(*loaded);
+        auto original = ReadFileBinary(path);
+        if (!original) {
+            error = "could not read formatter config: " + std::string(path);
+            return false;
+        }
+        text = std::move(*original);
+    }
+    const std::string newline = text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+    for (const auto& suggestion : suggestions) {
+        const auto category =
+            std::find_if(MACRO_CATEGORY_CONFIGS.begin(), MACRO_CATEGORY_CONFIGS.end(), [&](const auto& entry) {
+                return entry.key == suggestion.category;
+            });
+        if (category == MACRO_CATEGORY_CONFIGS.end()) {
+            error = "unknown inferred macro category: " + suggestion.category;
+            return false;
+        }
+        auto& names = config.*category->member;
+        if (std::any_of(names.begin(), names.end(), [&](const std::string& name) {
+            return name == suggestion.name ||
+                (name.ends_with('*') && suggestion.name.starts_with(std::string_view(name).substr(0, name.size() - 1)));
+        })) {
+            continue;
+        }
+        // Locate the last applicable section, matching the reader's override semantics.
+        size_t macroOffset = std::string::npos;
+        size_t categoryOffset = std::string::npos;
+        int macroIndent = 0;
+        int categoryIndent = 2;
+        bool inMacros = false;
+        if (!text.empty() && text.back() != '\n') {
+            text += newline;
+        }
+        for (size_t offset = 0; offset < text.size();) {
+            const size_t end = text.find('\n', offset);
+            const size_t next = end == std::string::npos ? text.size() : end + 1;
+            const std::string_view line(text.data() + offset, next - offset);
+            const std::string stripped = StripYamlComment(line);
+            if (!stripped.empty()) {
+                const int indent = CountIndent(line);
+                const auto [key, value] = SplitKeyValue(stripped);
+                if (inMacros && indent <= macroIndent) {
+                    inMacros = false;
+                }
+                if (key == "MacroCategories" && indent == 0) {
+                    if (!value.empty()) {
+                        error = "--auto-config requires a block-style MacroCategories section in " + std::string(path);
+                        return false;
+                    }
+                    macroOffset = next;
+                    macroIndent = indent;
+                    inMacros = true;
+                } else if (inMacros && key == suggestion.category && value.empty()) {
+                    categoryOffset = next;
+                    categoryIndent = indent;
+                }
+            }
+            offset = next;
+        }
+        if (categoryOffset != std::string::npos) {
+            text.insert(categoryOffset, std::string(categoryIndent + 2, ' ') + "- " + suggestion.name + newline);
+        } else {
+            if (macroOffset == std::string::npos) {
+                text += "MacroCategories:" + newline;
+                macroOffset = text.size();
+            }
+            text.insert(macroOffset, "  " + suggestion.category + ":" + newline + "    - " + suggestion.name + newline);
+        }
+        names.push_back(suggestion.name);
+        ++added;
+    }
+    if (added != 0 && !WriteFileBinary(path, text)) {
+        error = "could not write formatter config: " + std::string(path);
+        return false;
+    }
+    return true;
+}

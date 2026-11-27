@@ -164,6 +164,8 @@ add_library(strictfmt_core STATIC
     src/format/impl/format_model_builder.cpp
     src/format/impl/format_model_normalize.cpp
     src/format/impl/format_model_parse.cpp
+    src/format/impl/format_parse_diagnostics.cpp
+    src/format/impl/format_auto_config.cpp
     src/format/impl/format_print_token_builder.cpp
     src/format/impl/format_list_continuation.cpp
     src/format/impl/format_layout_program.cpp

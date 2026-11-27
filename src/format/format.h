@@ -12,6 +12,7 @@ struct SourceFormatResult {
     bool changed = false;
     std::string formatted;
     std::string error;
+    std::vector<MacroConfigurationSuggestion> macroSuggestions;
     std::vector<std::string> warnings;
     std::vector<LintDiagnostic> lint;
 };

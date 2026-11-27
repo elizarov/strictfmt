@@ -1465,6 +1465,281 @@ class FormatCommandTests(unittest.TestCase):
             self.assertNotIn("PreprocFunctionDef", dump.stdout)
             self.assertNotIn("RawMacroReplacement", dump.stdout)
 
+    def test_autoconfig_merges_suggestions_and_reparse_succeeds(self) -> None:
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            empty = root / "empty.yaml"
+            empty.write_text("")
+            target = root / ".cpp-format"
+            original = "# Keep this comment\r\nColumnLimit: 88\r\nMacroCategories:\r\n  ExpressionPrefixMacros: # existing\r\n    - oldPrefix\r\n  ItemMacros:\r\n    - oldItem\r\n"
+            target.write_bytes(original.encode())
+            source = "void f() { customPrefix Error() << 42; customPrefix Error() << 43; }\n"
+            result = native_format("--stdin", "--style", str(empty), "--auto-config", str(target), input_text=source)
+            self.assertEqual(1, result.returncode, result.stderr)
+            self.assertEqual("", result.stdout)
+            saved = target.read_bytes().decode()
+            self.assertEqual(original, saved.replace("    - customPrefix\r\n", ""))
+            self.assertEqual(1, saved.count("- customPrefix"))
+            self.assertIn("added 1 macro entries", result.stderr)
+            self.assertTrue(result.stderr.splitlines()[-1].startswith("Tip: use --auto-config"))
+            again = native_format("--stdin", "--style", str(empty), "--auto-config", str(target), input_text=source)
+            self.assertEqual(1, again.returncode)
+            self.assertEqual(saved, target.read_bytes().decode())
+            fixed = native_format("--stdin", "--style", str(target), input_text=source)
+            self.assertEqual(0, fixed.returncode, fixed.stderr)
+            self.assertNotIn("Tip: use --auto-config", fixed.stderr)
+
+    def test_autoconfig_aggregates_parallel_files_and_creates_config(self) -> None:
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            write_empty_ignore(root)
+            empty = root / "empty.yaml"
+            empty.write_text("")
+            target = root / ".cpp-format"
+            files = []
+            for name in ("firstPrefix", "secondPrefix", "firstPrefix"):
+                path = root / f"{len(files)}.cpp"
+                path.write_text(f"void f() {{ {name} Error() << 42; }}\n")
+                files.append(str(path))
+            result = native_format("-n", "--concurrency", "2", "--style", str(empty), "--auto-config", str(target), *files)
+            self.assertEqual(1, result.returncode, result.stderr)
+            self.assertIn("added 2 macro entries", result.stderr)
+            self.assertEqual(1, target.read_text().count("- firstPrefix"))
+            fixed = native_format("--style", str(target), *files)
+            self.assertEqual(0, fixed.returncode, fixed.stderr)
+
+    def test_autoconfig_respects_inherited_entries_and_globs(self) -> None:
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            (root / ".cpp-format").write_text("MacroCategories:\n  ExpressionPrefixMacros:\n    - custom*\n")
+            child = root / "child"
+            child.mkdir()
+            target = child / ".cpp-format"
+            target.write_text("Inherit: Parent\n# preserved\n")
+            empty = root / "empty.yaml"
+            empty.write_text("")
+            source = "void f() { customPrefix Error() << 42; }\n"
+            before = target.read_bytes()
+            result = native_format("--stdin", "--style", str(empty), "--auto-config", str(target), input_text=source)
+            self.assertEqual(1, result.returncode, result.stderr)
+            self.assertIn("added 0 macro entries", result.stderr)
+            self.assertEqual(before, target.read_bytes())
+            fixed = native_format("--stdin", "--style", str(target), input_text=source)
+            self.assertEqual(0, fixed.returncode, fixed.stderr)
+
+    def test_autoconfig_no_suggestions_and_write_failure(self) -> None:
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            empty = root / "empty.yaml"
+            empty.write_text("")
+            target = root / "missing" / ".cpp-format"
+            clean = native_format("--stdin", "--style", str(empty), "--auto-config", str(target), input_text="int value;\n")
+            self.assertEqual(0, clean.returncode, clean.stderr)
+            self.assertFalse(target.exists())
+            bad = native_format("--stdin", "--style", str(empty), "--auto-config", str(target), input_text="void f() { customPrefix Error() << 42; }\n")
+            self.assertEqual(1, bad.returncode)
+            self.assertIn("could not write formatter config", bad.stderr)
+            self.assertTrue(bad.stderr.splitlines()[-1].startswith("Tip: use --auto-config"))
+            target = root / ".cpp-format"
+            target.write_text("ColumnLimit: invalid\n")
+            before = target.read_bytes()
+            bad = native_format("--stdin", "--style", str(empty), "--auto-config", str(target), input_text="void f() { customPrefix Error() << 42; }\n")
+            self.assertEqual(1, bad.returncode)
+            self.assertIn("invalid formatter config", bad.stderr)
+            self.assertEqual(before, target.read_bytes())
+
+    def test_autoconfig_error_reminder_excludes_formatting_differences(self) -> None:
+        missing = native_format("--auto-config", validate=False)
+        self.assertEqual(2, missing.returncode)
+        self.assertIn("--auto-config requires a path", missing.stderr)
+        self.assertNotIn("Tip: use --auto-config", missing.stderr)
+        changed = native_format("--stdin", "-n", input_text="int    value;\n")
+        self.assertEqual(1, changed.returncode)
+        self.assertNotIn("Tip: use --auto-config", changed.stderr)
+
+    def test_autoconfig_tip_requires_a_macro_suggestion(self) -> None:
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            write_empty_ignore(root)
+            config = root / ".cpp-format"
+            config.write_text("")
+            for source, expected in (("int value = ;\n", False),
+                                     ("void f() { customPrefix Error() << 42; }\n", True)):
+                path = root / "input.cpp"
+                path.write_text(source)
+                for args in (("--stdin",), ("-n", str(path)),
+                             ("--stdin", "--dump-syntax-tree"),
+                             ("--dump-break-tree", str(path))):
+                    with self.subTest(source=source, args=args):
+                        result = native_format(*args, "--style", str(config), input_text=source, validate=False)
+                        self.assertEqual(1, result.returncode, result.stderr)
+                        self.assertEqual(expected, "Tip: use --auto-config" in result.stderr, result.stderr)
+                        if expected:
+                            self.assertTrue(result.stderr.splitlines()[-1].startswith("Tip: use --auto-config"))
+            missing = native_format("-n", str(root / "missing.cpp"), "--style", str(config))
+            self.assertNotEqual(0, missing.returncode)
+            self.assertNotIn("Tip: use --auto-config", missing.stderr)
+            config.write_text("ColumnLimit: invalid\n")
+            invalid = native_format("--stdin", "--style", str(config), input_text="int value;\n")
+            self.assertNotEqual(0, invalid.returncode)
+            self.assertNotIn("Tip: use --auto-config", invalid.stderr)
+
+    def test_autoconfig_suggestion_golden(self) -> None:
+        source = read_fixture(Path("src/format_auto_config_input.cpp"))
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as temp_dir:
+            config = Path(temp_dir) / ".cpp-format"
+            config.write_text("")
+            result = native_format("--stdin", "--style", str(config), input_text=source)
+            self.assertEqual(1, result.returncode, result.stderr)
+            self.assertEqual("", result.stdout)
+            self.assertNotIn("near ERROR", result.stderr)
+            self.assertNotIn("diagnostic budget", result.stderr)
+            self.assertEqual(read_fixture(Path("src/format_auto_config_output.txt")), result.stderr)
+            hints = re.findall(r"if '(.*?)' is a macro, consider adding it to MacroCategories\.(\w+)", result.stderr)
+            entries = {}
+            for macro, category in hints:
+                entries.setdefault(category, set()).add(macro)
+            self.assertEqual({
+                "DeclarationModifierMacros", "StatementArgumentMacros", "NamespaceMacros",
+                "ClassBeginMacros", "ClassEndMacros", "MethodDeclarationMacros", "IfHeaderMacros",
+                "StatementPrefixMacros", "ExpressionPrefixMacros", "ExpressionContinuationMacros",
+                "ItemSuffixMacros", "ItemMacros", "PreprocessorArgumentMacros", "TypeSpecifierMacros",
+            }, set(entries))
+            config.write_text("MacroCategories:\n" + "".join(
+                f"  {category}:\n" + "".join(f"    - {macro}\n" for macro in sorted(macros))
+                for category, macros in sorted(entries.items())
+            ))
+            fixed = native_format("--stdin", "--style", str(config), input_text=source)
+            self.assertEqual(0, fixed.returncode, fixed.stderr)
+
+    def test_macro_configuration_suggestions_for_documented_parse_failures(self) -> None:
+        # Derive expectations from the documented roles, then rename every macro.
+        # This keeps the diagnostic heuristics independent of fixture spellings.
+        with tempfile.TemporaryDirectory(prefix="autoconfig_", dir=TEST_TEMP_ROOT) as temp_dir:
+            config = Path(temp_dir) / ".cpp-format"
+            config.write_text("MacroCategories: {}\n", encoding="utf-8")
+            checked = 0
+            for example in documentation_code_examples():
+                if example.document.name != "macro.md" or not example.config:
+                    continue
+                roles = {}
+                category = None
+                for line in example.config.splitlines():
+                    match = re.fullmatch(r"  (\w+Macros):", line)
+                    if match:
+                        category = match.group(1)
+                    elif category and line.startswith("    - "):
+                        roles[line[6:]] = category
+                for renamed in (False, True):
+                    names = {name: f"customRole{index}" if renamed else name for index, name in enumerate(roles)}
+                    source = example.source
+                    for name, replacement in names.items():
+                        source = re.sub(rf"\b{re.escape(name)}\b", replacement, source)
+                    result = native_format("--stdin", "--style", str(config), input_text=source)
+                    if result.returncode == 0:
+                        self.assertNotIn("hint at", result.stderr)
+                        continue  # Successful ambiguous syntax supplies no evidence of an error.
+                    checked += 1
+                    with self.subTest(line=example.fence_line, renamed=renamed):
+                        hints = re.findall(r"if '(.*?)' is a macro, consider adding it to MacroCategories\.(\w+)", result.stderr)
+                        self.assertTrue(hints, result.stderr)
+                        expected = {names[name]: role for name, role in roles.items()}
+                        for name, role in hints:
+                            self.assertIn(name, expected, result.stderr)
+                            # An expression prefix can also implement a standalone statement prefix.
+                            acceptable = {expected[name]}
+                            if expected[name] == "StatementPrefixMacros":
+                                acceptable.add("ExpressionPrefixMacros")
+                            self.assertIn(role, acceptable, result.stderr)
+                        for name in {name for name, _ in hints}:
+                            self.assertEqual(len(re.findall(rf"\b{re.escape(name)}\b", re.sub(r"//[^\n]*", "", source))),
+                                             sum(hint == name for hint, _ in hints), result.stderr)
+            self.assertGreaterEqual(checked, 18)
+
+    def test_macro_suggestions_preserve_failure_and_exclude_variable_bindings(self) -> None:
+        source = (
+            "void Check() {\n"
+            "    Message value;\n"
+            "    customAnnotation value.Parse();\n"
+            "    laterPrefix Error() << 42;\n"
+            "    laterPrefix Error() << 43;\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory(prefix="autoconfig_", dir=TEST_TEMP_ROOT) as temp_dir:
+            config = Path(temp_dir) / ".cpp-format"
+            config.write_text("MacroCategories: {}\n", encoding="utf-8")
+            result = native_format("--stdin", "--style", str(config), input_text=source)
+            self.assertEqual(1, result.returncode)
+            self.assertEqual("", result.stdout)
+            self.assertIn("if 'customAnnotation' is a macro, consider adding it to MacroCategories.StatementPrefixMacros list;", result.stderr)
+            self.assertEqual(2, result.stderr.count("if 'laterPrefix' is a macro, consider adding it to MacroCategories.ExpressionPrefixMacros list;"))
+            self.assertNotIn("if 'value'", result.stderr)
+            config.write_text("MacroCategories:\n  StatementPrefixMacros:\n    - customAnnotation\n"
+                              "  ExpressionPrefixMacros:\n    - laterPrefix\n", encoding="utf-8")
+            fixed = native_format("--stdin", "--style", str(config), input_text=source)
+            self.assertEqual(0, fixed.returncode, fixed.stderr)
+            self.assertNotIn("hint at", fixed.stderr)
+
+    def test_macro_suggestions_use_original_literals_and_ambiguous_declarations(self) -> None:
+        source = (
+            "void f() {\n"
+            " customPrefix Error(Code::Bad, String{42});\n"
+            ' customPrefix Error() << R"tag(Branch \' Can customPrefix)tag";\n'
+            " auto c = u8'a'; auto n = 0xAB'CD;\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory(prefix="autoconfig_", dir=TEST_TEMP_ROOT) as temp_dir:
+            config = Path(temp_dir) / ".cpp-format"
+            config.write_text("", encoding="utf-8")
+            result = native_format("--stdin", "--style", str(config), input_text=source)
+            self.assertEqual(1, result.returncode)
+            hints = re.findall(r"if '(.*?)' is a macro, consider adding it to MacroCategories\.(\w+)", result.stderr)
+            self.assertEqual([("customPrefix", "ExpressionPrefixMacros")] * 2, hints, result.stderr)
+
+    def test_macro_suggestions_keep_independent_body_causes(self) -> None:
+        source = (
+            'namespace { void f() { prefix Error() << "bad"; } }\n'
+            "wrapper(One) { defer { ::cleanup(); }; }\n"
+            "wrapper(Two) { defer { ::cleanup(); }; }\n"
+        )
+        with tempfile.TemporaryDirectory(prefix="autoconfig_", dir=TEST_TEMP_ROOT) as temp_dir:
+            config = Path(temp_dir) / ".cpp-format"
+            config.write_text("", encoding="utf-8")
+            result = native_format("--stdin", "--style", str(config), input_text=source)
+            self.assertEqual(1, result.returncode)
+            hints = re.findall(r"if '(.*?)' is a macro, consider adding it to MacroCategories\.(\w+)", result.stderr)
+            self.assertEqual([("prefix", "ExpressionPrefixMacros"), ("defer", "StatementPrefixMacros"),
+                              ("defer", "StatementPrefixMacros")], hints, result.stderr)
+
+    def test_macro_suggestions_use_local_complete_item_definition(self) -> None:
+        source = "#define emit const auto log = Get();\nvoid f() {\n emit\n log << value;\n}\n"
+        with tempfile.TemporaryDirectory(prefix="autoconfig_", dir=TEST_TEMP_ROOT) as temp_dir:
+            config = Path(temp_dir) / ".cpp-format"
+            config.write_text("", encoding="utf-8")
+            result = native_format("--stdin", "--style", str(config), input_text=source)
+            self.assertEqual(1, result.returncode)
+            self.assertEqual(1, result.stderr.count("if 'emit' is a macro"), result.stderr)
+            self.assertIn("MacroCategories.ItemMacros", result.stderr)
+            self.assertNotIn("hint at 1:", result.stderr)
+            config.write_text("MacroCategories:\n  ItemMacros:\n    - emit\n", encoding="utf-8")
+            fixed = native_format("--stdin", "--style", str(config), input_text=source)
+            self.assertEqual(0, fixed.returncode, fixed.stderr)
+
+    def test_parse_error_source_pointer_line_endings_tabs_unicode_and_eof(self) -> None:
+        for newline in ("\n", "\r\n", "\r"):
+            source = newline.join(("void f() {", "\tint = value;", "}", ""))
+            result = native_format("--stdin", input_text=source)
+            self.assertEqual(1, result.returncode)
+            self.assertIn("  | \tint = value;\n  | \t    ^", result.stderr)
+            self.assertNotIn("hint at", result.stderr)
+        result = native_format("--stdin", input_text="void f() { int café = ; }")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("  | void f() { int café = ; }", result.stderr)
+        result = native_format("--stdin", input_text="void f() {")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("  | void f() {\n  |           ^", result.stderr)
+        self.assertNotIn("hint at", result.stderr)
+
     def test_macro_corpus_parses_without_configuration(self) -> None:
         role_config = MACRO_ROLES_FORMAT_CONFIG.read_text(encoding="utf-8")
         configurations = {"empty": "MacroCategories: {}\n"}

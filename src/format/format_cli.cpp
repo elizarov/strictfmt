@@ -17,6 +17,7 @@
 
 #include "format/format.h"
 #include "format/impl/format_args.h"
+#include "format/impl/format_auto_config.h"
 #include "format/impl/format_config.h"
 #include "format/impl/format_diff.h"
 #include "format/impl/format_model_dump.h"
@@ -89,7 +90,11 @@ void PrintSourceError(FILE* output, std::string_view file, std::string_view erro
         return;
     }
     for (const std::string& line : lines) {
-        std::fprintf(output, "%.*s: %s\n", static_cast<int>(file.size()), file.data(), line.c_str());
+        if (line.starts_with("  |")) {
+            std::fprintf(output, "%s\n", line.c_str());
+        } else {
+            std::fprintf(output, "%.*s: %s\n", static_cast<int>(file.size()), file.data(), line.c_str());
+        }
     }
 }
 
@@ -236,6 +241,12 @@ void PrintFormatSummary(
 }  // namespace
 
 int RunFormat(int argc, char** argv) {
+    std::vector<MacroConfigurationSuggestion> suggestions;
+    const auto errorExit = [&](int code) {
+        std::fflush(stdout);
+        PrintMacroConfigurationTip(stderr, suggestions);
+        return code;
+    };
     const auto start = std::chrono::steady_clock::now();
     std::string optionsError;
     std::optional<FormatOptions> parsed = ParseFormatArgs(argc, argv, optionsError);
@@ -244,7 +255,7 @@ int RunFormat(int argc, char** argv) {
             std::fprintf(stderr, "%s\n", optionsError.c_str());
         }
         PrintFormatUsage(stderr);
-        return 2;
+        return errorExit(2);
     }
     const FormatOptions& options = *parsed;
     if (options.version) {
@@ -257,18 +268,33 @@ int RunFormat(int argc, char** argv) {
     }
     if (options.dumpFile.has_value()) {
         if (options.dumpKind == FormatDumpKind::BreakTree) {
-            return DumpFormatBreakTree(
+            const int code = DumpFormatBreakTree(
                 *options.dumpFile, options.explicitStylePath, stdout, stderr, "strictfmt --dump-break-tree"
             );
+            return code == 0 ? 0 : errorExit(code);
         }
-        return DumpFormatModel(
+        const int code = DumpFormatModel(
             *options.dumpFile, options.explicitStylePath, stdout, stderr, "strictfmt --dump-syntax-tree"
         );
+        return code == 0 ? 0 : errorExit(code);
     }
 
     FormatStyleCache styleCache(options.explicitStylePath);
     const std::string currentDirectory = AbsolutePath(CurrentDirectoryPath().string());
     FILE* summary = SummaryStream(options);
+    const auto saveSuggestions = [&]() {
+        if (!options.autoconfigPath) {
+            return true;
+        }
+        size_t added = 0;
+        std::string error;
+        if (!SaveMacroConfigurationSuggestions(*options.autoconfigPath, suggestions, added, error)) {
+            std::fprintf(stderr, "%s\n", error.c_str());
+            return false;
+        }
+        std::fprintf(stderr, "Autoconfig: added %zu macro entries to %s.\n", added, options.autoconfigPath->c_str());
+        return true;
+    };
 
     if (!options.readStdin && options.files.empty() && !options.fileListProvided && !options.recursiveInputProvided) {
         PrintFormatUsage(stdout);
@@ -282,27 +308,34 @@ int RunFormat(int argc, char** argv) {
         const FormatterConfig* config = styleCache.ConfigForPath(configPath, error);
         if (config == nullptr) {
             std::fprintf(stderr, "%s\n", error.c_str());
-            return 2;
+            return errorExit(2);
         }
         SetBinaryMode(stdin);
         std::string stdinText = ReadStdinText();
         if (options.dumpKind == FormatDumpKind::SyntaxTree) {
-            return DumpFormatModelText(stdinText, *config, stdout, stderr, "strictfmt --dump-syntax-tree");
+            const int code = DumpFormatModelText(stdinText, *config, stdout, stderr, "strictfmt --dump-syntax-tree");
+            return code == 0 ? 0 : errorExit(code);
         }
         if (options.dumpKind == FormatDumpKind::BreakTree) {
-            return
+            const int code =
                 DumpFormatBreakTreeText(stdinText, *config, sourcePath, stdout, stderr, "strictfmt --dump-break-tree");
+            return code == 0 ? 0 : errorExit(code);
         }
         SourceFormatResult result = FormatSourceText(
             stdinText, *config, sourcePath, options.validate, options.lint, options.mode == FormatMode::LintOnly
         );
+        suggestions = result.macroSuggestions;
         PrintLintDiagnostics(sourcePath, result.lint);
         if (!result.lint.empty()) {
-            return 1;
+            return errorExit(1);
         }
         if (!result.ok) {
             PrintSourceError(stderr, sourcePath, result.error);
-            return 1;
+            saveSuggestions();
+            return errorExit(1);
+        }
+        if (!saveSuggestions()) {
+            return errorExit(1);
         }
         if (options.mode == FormatMode::LintOnly) {
             return 0;
@@ -440,11 +473,11 @@ int RunFormat(int argc, char** argv) {
         });
     } catch (const std::exception& error) {
         std::fprintf(stderr, "Failed to process files: %s\n", error.what());
-        return 1;
+        return errorExit(1);
     }
     if (!discoveryOk) {
         std::fprintf(stderr, "%s\n", discoveryError.c_str());
-        return 2;
+        return errorExit(2);
     }
     std::stable_sort(completed.begin() + recursiveStart, completed.end(), [](const auto& left, const auto& right) {
         return left->sortKey < right->sortKey;
@@ -465,6 +498,7 @@ int RunFormat(int argc, char** argv) {
         lineCount += completedFormat.lineCount;
         changedLineCount += completedFormat.changedLineCount;
         SourceFormatResult& result = completedFormat.pending.result;
+        suggestions.insert(suggestions.end(), result.macroSuggestions.begin(), result.macroSuggestions.end());
         PrintLintDiagnostics(file, result.lint);
         if (!result.lint.empty()) {
             lintErrorCount += static_cast<int>(result.lint.size());
@@ -482,6 +516,9 @@ int RunFormat(int argc, char** argv) {
             ++changedCount;
         }
         pendingResults.push_back(std::move(completedFormat.pending));
+    }
+    if (!saveSuggestions()) {
+        failed = true;
     }
     if (!failed || options.mode == FormatMode::Diff) {
         for (const PendingFileFormat& pending : pendingResults) {
@@ -507,7 +544,7 @@ int RunFormat(int argc, char** argv) {
             FormatCount(lintErrorCount).c_str(),
             FormatToolElapsed(std::chrono::steady_clock::now() - start).c_str()
         );
-        return failed ? 1 : 0;
+        return failed ? errorExit(1) : 0;
     }
     if (lintErrorCount > 0) {
         std::fprintf(summary, "%s lint diagnostics.\n", FormatCount(lintErrorCount).c_str());
@@ -525,5 +562,5 @@ int RunFormat(int argc, char** argv) {
         formatErrorCount,
         start
     );
-    return failed || (checkMode && changedCount > 0) ? 1 : 0;
+    return failed ? errorExit(1) : (checkMode && changedCount > 0) ? 1 : 0;
 }

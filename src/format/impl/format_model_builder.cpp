@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "tools/tools_common.h"
+#include "format/impl/format_parse_diagnostics.h"
 #include "syntax/tree_sitter.h"
 #include "format/impl/format_model_normalize.h"
 #include "format/impl/format_raw_macro.h"
@@ -19,7 +20,7 @@ struct ProblemNode {
     TSNode node = {};
 };
 
-std::string ParseProblemMessage(const ProblemNode& problem);
+std::string ParseProblemMessage(const ProblemNode& problem, std::string_view source);
 
 bool StartsSourceLine(std::string_view source, uint32_t start) {
     const size_t previous = source.substr(0, start).find_last_not_of(" \t\v\f");
@@ -186,7 +187,7 @@ void ValidateLiteralSuffix(FormatModel& model, TSNode literal, std::string_view 
             if (!model.parse.error.empty()) {
                 model.parse.error.push_back('\n');
             }
-            model.parse.error += ParseProblemMessage({.missing = false, .node = child});
+            model.parse.error += ParseProblemMessage({.missing = false, .node = child}, source);
         }
         previousEnd = ts_node_end_byte(child);
     }
@@ -452,26 +453,6 @@ void AppendTsChildren(
     }
 }
 
-void CollectProblemNodes(TSNode node, std::vector<ProblemNode>& problems) {
-    if (ts_node_is_missing(node)) {
-        problems.push_back({.missing = true, .node = node});
-        return;
-    }
-    if (std::string_view(ts_node_type(node)) == "ERROR") {
-        problems.push_back({.missing = false, .node = node});
-        return;
-    }
-
-    const uint32_t childCount = ts_node_child_count(node);
-    for (uint32_t index = 0; index < childCount; ++index) {
-        TSNode child = ts_node_child(node, index);
-        if (!ts_node_has_error(child) && !ts_node_is_missing(child)) {
-            continue;
-        }
-        CollectProblemNodes(child, problems);
-    }
-}
-
 void AppendIncludeRun(
     SyntaxChildList& sourceChildren,
     size_t& index,
@@ -598,18 +579,21 @@ void GroupOpeningIncludeRuns(FormatModel& model, SyntaxNode& root) {
     root.children = std::move(groupedChildren);
 }
 
-std::string ParseProblemMessage(const ProblemNode& problem) {
+std::string ParseProblemMessage(const ProblemNode& problem, std::string_view source) {
     const TSPoint point = ts_node_start_point(problem.node);
     const std::string nodeType = problem.missing ? "missing " + std::string(ts_node_type(problem.node)) :
         std::string(ts_node_type(problem.node));
     return "parse failed at " + std::to_string(static_cast<int>(point.row) + 1) +
         ":" + std::to_string(static_cast<int>(point.column) + 1) +
-        " near " + nodeType;
+        (nodeType == "ERROR" ? std::string{} : " near " + nodeType) +
+        FormatSourcePointer(source, ts_node_start_byte(problem.node));
 }
 
-ParseResult ParseFailure(TSNode root) {
+ParseResult ParseFailure(TSNode root, std::string_view source) {
     std::vector<ProblemNode> problems;
-    CollectProblemNodes(root, problems);
+    for (TSNode node : CollectParseProblems(root)) {
+        problems.push_back({.missing = ts_node_is_missing(node), .node = node});
+    }
     if (problems.empty()) {
         problems.push_back({.missing = false, .node = root});
     }
@@ -620,16 +604,16 @@ ParseResult ParseFailure(TSNode root) {
         if (!parse.error.empty()) {
             parse.error.push_back('\n');
         }
-        parse.error += ParseProblemMessage(problem);
+        parse.error += ParseProblemMessage(problem, source);
     }
     return parse;
 }
 
 }  // namespace
 
-ParseResult ValidateParseTree(TSNode root) {
+ParseResult ValidateParseTree(TSNode root, std::string_view source) {
     if (ts_node_has_error(root) || ts_node_is_missing(root)) {
-        return ParseFailure(root);
+        return ParseFailure(root, source);
     }
     return {.ok = true, .error = {}};
 }
@@ -645,7 +629,7 @@ FormatModel BuildFormatModel(TSNode root, std::unique_ptr<std::string> sourceTex
     const std::string_view source(*model.sourceText);
     model.nodes.reserve(source.size() * 2 + 64);
 
-    model.parse = ValidateParseTree(root);
+    model.parse = ValidateParseTree(root, source);
 
     model.root = BuildNode(model, root, source, nullptr, GetTsNodeSyntax(root));
     GroupOpeningIncludeRuns(model, *model.root);

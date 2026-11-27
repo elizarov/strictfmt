@@ -10,6 +10,11 @@ The lint phase is skipped when no rules are enabled or linting is disabled. A li
 
 Parsing normalizes lone CR line endings to LF without changing byte offsets; output style and change detection use the original input. Optional validation reparses and reformats the output to check idempotence, without rerunning lint.
 
+Parse-error rendering and recovery-node collection belong to `format_parse_diagnostics`.
+The separate `format_auto_config` module uses original syntax and bounded trial parsing
+to propose macro configuration; its rules and limits are documented in [auto_config.md](auto_config.md).
+Suggestions never affect the original parse result.
+
 Formatting is an interleaved pipeline: the planner projects, solves, and lowers each region before proceeding to the next. A region receives the column, indentation, and owner placements selected for preceding regions. Lowering and emission do not initiate region planning or solving. Final emission starts only after the output program is complete.
 
 The diagram shows the current data flow. Solid arrows carry data forward; dashed arrows carry context to later layout regions, without revisiting earlier choices.

@@ -10,6 +10,7 @@
 #include <utility>
 #include <unordered_set>
 
+#include "format/impl/format_auto_config.h"
 #include "format/impl/format_model.h"
 #include "format/impl/format_output.h"
 #include "format/impl/format_choice_history.h"
@@ -44,6 +45,35 @@ size_t CountSyntaxNodes(TSNode node, std::string_view type) {
         count += CountSyntaxNodes(ts_node_child(node, index), type);
     }
     return count;
+}
+
+void TestMacroSuggestionTrialTimeout() {
+    using Parser = std::unique_ptr<TSParser, decltype(&ts_parser_delete)>;
+    using Tree = std::unique_ptr<TSTree, decltype(&ts_tree_delete)>;
+    Parser parser(ts_parser_new(), ts_parser_delete);
+    Check(ts_parser_set_language(parser.get(), tree_sitter_cpp()), "suggestion parser language");
+    const std::string source =
+        "void f() {\n#ifdef platform\n{ if (ready) work(); }\n#endif\n customScope { if (ready) work(); }; }";
+    Tree tree(
+        ts_parser_parse_string(parser.get(), nullptr, source.data(), static_cast<uint32_t>(source.size())),
+        ts_tree_delete
+    );
+    Check(tree && ts_node_has_error(ts_tree_root_node(tree.get())), "unconfigured scope must fail parsing");
+    const auto suggestions =
+        SuggestMacroConfiguration(ts_tree_root_node(tree.get()), source, {}, [](const FormatterConfig&) -> TSTree* {
+            return nullptr;
+        });
+    Check(
+        suggestions.find("MacroCategories.StatementPrefixMacros") != std::string::npos,
+        "statement-body context survives trial timeout"
+    );
+    Check(suggestions.find("if 'platform'") == std::string::npos, "preprocessor conditions are not statement prefixes");
+    Check(
+        suggestions.find("consider adding it to MacroCategories.StatementPrefixMacros list;") != std::string::npos,
+        "timeout fallback must use the concise suggestion wording"
+    );
+    Check(suggestions.find("diagnostic budget") != std::string::npos, "timeout is reported");
+    Check(ts_node_has_error(ts_tree_root_node(tree.get())), "suggestions preserve the original failure");
 }
 
 void TestIncrementalMacroParsing() {
@@ -1092,6 +1122,7 @@ int main() {
         TestResolvedLayoutIndentation();
         TestIndependentLayoutLowering();
         TestParseMacroConfiguration();
+        TestMacroSuggestionTrialTimeout();
         TestIncrementalMacroParsing();
         TestPersistentLayoutOwners();
         TestSparseLayoutProjection();
