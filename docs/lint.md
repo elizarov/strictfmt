@@ -98,7 +98,7 @@ empty `IgnoredRegexp` exempts nothing. Invalid regexes, unknown lint keys, kinds
 values, duplicate rule names/options, and missing `Kinds` are configuration errors.
 
 The normal [configuration inheritance](config.md#discovery-and-inheritance) applies.
-With `Inherit: Parent`, a child overrides individual options of a rule with the same
+An inheriting configuration overrides individual options of a rule with the same
 name, retaining its order and other options. New rules append. An empty affix or
 regex clears the inherited value. To disable lint in a subtree:
 

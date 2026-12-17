@@ -52,7 +52,7 @@ struct FormatterConfigPatch {
     bool lintPresent = false;
     std::optional<bool> lintEnabled;
     std::vector<NamingRulePatch> naming;
-    bool inheritParent = false;
+    std::optional<std::string> inherit;
     std::optional<int> columnLimit;
     std::optional<int> indentWidth;
     std::optional<int> tabWidth;
@@ -507,10 +507,10 @@ FormatterConfigPatch ParseFormatterConfigPatch(std::string_view text) {
         }
         const auto [key, value] = SplitKeyValue(line.text);
         if (key == "Inherit") {
-            if (UnquoteScalar(value) != "Parent") {
-                throw std::runtime_error("Inherit must be Parent");
+            patch.inherit = UnquoteScalar(value);
+            if (patch.inherit->empty()) {
+                throw std::runtime_error("Inherit must be Parent or a non-empty config path");
             }
-            patch.inheritParent = true;
         } else if (key == "Lint") {
             if (!value.empty()) {
                 throw std::runtime_error("Lint requires a map");
@@ -657,7 +657,7 @@ std::optional<FormatterConfig>
     }
 
     loadingStack.push_back(pathKey);
-    const std::optional<std::string> text = ReadFileBinary(absolutePath);
+    const std::optional<std::string> text = FileExists(absolutePath) ? ReadFileBinary(absolutePath) : std::nullopt;
     if (!text.has_value()) {
         error = "could not read formatter config: " + absolutePath;
         loadingStack.pop_back();
@@ -673,8 +673,10 @@ std::optional<FormatterConfig>
     }
 
     FormatterConfig config;
-    if (patch.inheritParent) {
-        const std::optional<std::string> parentConfigPath = FindParentConfig(absolutePath);
+    if (patch.inherit.has_value()) {
+        const std::optional<std::string> parentConfigPath = *patch.inherit == "Parent" ?
+            FindParentConfig(absolutePath) :
+            (FilePath(absolutePath).ParentPath() / NormalizeSeparators(*patch.inherit)).string();
         if (parentConfigPath.has_value()) {
             std::optional<FormatterConfig> parentConfig = LoadConfigFile(*parentConfigPath, error, loadingStack);
             if (!parentConfig.has_value()) {

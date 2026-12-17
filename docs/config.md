@@ -8,7 +8,21 @@ Formatter configuration is intentionally narrow. The supported layout settings a
 
 When `--style` is omitted, `strictfmt` searches upward from each formatted file for `.cpp-format`. For a file dump mode, discovery starts at the dumped source file. For `--stdin`, including stdin dump modes, discovery starts at `--stdin-filename` when provided, otherwise at the current working directory. `--style <path>` uses the provided formatter configuration path for every input. Formatting file paths are still checked against the nearest ignore file found by walking upward from each formatted file.
 
-`Inherit: Parent` makes a `.cpp-format` file inherit from the next `.cpp-format` found by searching upward from the formatter configuration file's parent directory. Explicit `--style <path>` formatter configuration files use the same parent search rooted at the explicit file. If no parent `.cpp-format` exists, inheritance starts from built-in defaults. Local scalar keys override inherited scalar keys. Lists of names always merge with inherited entries, retaining exact duplicates once; this applies to every `MacroCategories` category and the [DSL configurations](dsl.md). `IncludeCategories` replaces the inherited list. Nested maps inherit categories that are not specified locally.
+`Inherit` selects a base configuration:
+
+- `Inherit: Parent` searches ancestor directories above the directory containing the configuration for the next `.cpp-format`. If none exists, inheritance starts from built-in defaults.
+- `Inherit: <path>` loads the named file. Relative paths resolve from the directory containing the configuration, not the source file or working directory; absolute paths are also accepted. Use `./Parent` to refer to a file named `Parent`.
+
+Inheritance is recursive and works identically with discovered configurations and explicit `--style <path>`. Explicitly named files must exist and be readable; empty paths, invalid inherited configurations, and inheritance cycles are errors.
+
+For example, `services/example/.cpp-format` can extend a shared configuration two directories above:
+
+```yaml
+Inherit: ../../.cpp-format
+ColumnLimit: 100
+```
+
+Local scalar keys override inherited scalar keys. Lists of names always merge with inherited entries, retaining exact duplicates once; this applies to every `MacroCategories` category and the [DSL configurations](dsl.md). `IncludeCategories` replaces the inherited list. Nested maps inherit categories that are not specified locally.
 
 ## .cpp-format
 
@@ -18,7 +32,7 @@ Supported top-level keys:
 
 - `Lint`: optional naming rules and enablement; see [lint.md](lint.md). Unknown keys inside this section are errors.
 
-- `Inherit`: optional `Parent`, enabling parent `.cpp-format` inheritance.
+- `Inherit`: optional `Parent` or a configuration file path; see [discovery and inheritance](#discovery-and-inheritance).
 - `ColumnLimit`: integer target column for formatter-owned wrapping. The default is `120`.
 - `IndentWidth`: integer spaces per indentation level. The default is `4`.
 - `TabWidth`: integer tab display width. The default is `4`.

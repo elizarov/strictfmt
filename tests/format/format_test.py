@@ -2087,6 +2087,102 @@ class FormatCommandTests(unittest.TestCase):
                 overridden.stdout,
             )
 
+    def test_style_file_inherits_explicit_paths_recursively(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="format_style_paths_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            shared = root / "shared"
+            profiles = shared / "profiles"
+            project = root / "project"
+            unrelated = root / "unrelated"
+            for directory in [profiles, project, unrelated]:
+                directory.mkdir(parents=True)
+            write_empty_ignore(root)
+            (shared / ".cpp-format").write_text(
+                "IndentWidth: 2\nCompactFunctionBodies: false\n"
+                "MacroCategories:\n  ExpressionPrefixMacros:\n    - basePrefix\n",
+                encoding="utf-8",
+            )
+            profile_text = (
+                "Inherit: Parent\nIndentWidth: 6\n"
+                "MacroCategories:\n  ExpressionPrefixMacros:\n    - profilePrefix\n"
+            )
+            profile = profiles / "base.yaml"
+            profile.write_text(profile_text, encoding="utf-8")
+            (profiles / "shared # style.yaml").write_text(profile_text, encoding="utf-8")
+            (project / "Parent").write_text('Inherit: "' + profile.as_posix() + '"\n', encoding="utf-8")
+            (unrelated / ".cpp-format").write_text("IndentWidth: 8\n", encoding="utf-8")
+            config = project / ".cpp-format"
+            source = project / "sample.cpp"
+            source_text = "void f(){basePrefix Error();profilePrefix Error();localPrefix Error();}\n"
+            source.write_text(source_text, encoding="utf-8")
+            flat = root / "flat.yaml"
+            flat.write_text(
+                "IndentWidth: 3\nCompactFunctionBodies: false\n"
+                "MacroCategories:\n  ExpressionPrefixMacros:\n"
+                "    - basePrefix\n    - profilePrefix\n    - localPrefix\n",
+                encoding="utf-8",
+            )
+            expected = native_format("--style", str(flat), str(source))
+            self.assertEqual(0, expected.returncode, expected.stderr)
+            self.assertIn("\n   basePrefix Error();", expected.stdout)
+
+            for reference in [
+                "../shared/profiles/base.yaml",
+                "'../shared/profiles/base.yaml'",
+                '"../shared/profiles/shared # style.yaml"',
+                '"' + profile.as_posix() + '"',
+                r"..\shared\profiles\base.yaml",
+                "./Parent",
+            ]:
+                config.write_text(
+                    f"Inherit: {reference} # shared settings\nIndentWidth: 3\n"
+                    "MacroCategories:\n  ExpressionPrefixMacros:\n    - localPrefix\n",
+                    encoding="utf-8",
+                )
+                for args, input_text in [
+                    ([str(source)], None),
+                    (["--stdin", "--stdin-filename", str(source)], source_text),
+                    (["--style", str(config), "--stdin", "--stdin-filename",
+                      str(unrelated / "sample.cpp")], source_text),
+                ]:
+                    with self.subTest(reference=reference, args=args):
+                        result = native_format(*args, cwd=unrelated, input_text=input_text)
+                        self.assertEqual(0, result.returncode, result.stderr)
+                        self.assertEqual(expected.stdout, result.stdout)
+            self.assertEqual(source_text, source.read_text(encoding="utf-8"))
+
+    def test_style_file_rejects_invalid_explicit_inheritance(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="format_style_invalid_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            project = root / "project"
+            nested = project / "nested"
+            nested.mkdir(parents=True)
+            write_empty_ignore(root)
+            (root / ".cpp-format").write_text("IndentWidth: 2\n", encoding="utf-8")
+            (nested / ".cpp-format").write_text("Inherit: Parent\n", encoding="utf-8")
+            config = project / ".cpp-format"
+            source = project / "sample.cpp"
+            source_text = "int   value;\n"
+            source.write_text(source_text, encoding="utf-8")
+            for reference, peer, diagnostic in [
+                ("missing.yaml", "", "could not read formatter config"),
+                (".", "", "could not read formatter config"),
+                ("", "", "Inherit must be Parent or a non-empty config path"),
+                ("''", "", "Inherit must be Parent or a non-empty config path"),
+                ('""', "", "Inherit must be Parent or a non-empty config path"),
+                ("peer.yaml", "IndentWidth: invalid\n", "IndentWidth must be an integer"),
+                ("./nested/../.cpp-format", "", "formatter config inheritance cycle"),
+                ("peer.yaml", "Inherit: .cpp-format\n", "formatter config inheritance cycle"),
+                ("nested/.cpp-format", "", "formatter config inheritance cycle"),
+            ]:
+                with self.subTest(reference=reference, peer=peer):
+                    config.write_text(f"Inherit: {reference}\n", encoding="utf-8")
+                    (project / "peer.yaml").write_text(peer, encoding="utf-8")
+                    result = native_format("--style", str(config), "-i", str(source), timeout=5)
+                    self.assertEqual(2, result.returncode, result.stderr)
+                    self.assertIn(diagnostic, result.stderr)
+                    self.assertEqual(source_text, source.read_text(encoding="utf-8"))
+
     def test_style_file_merges_stream_configuration_methods_with_parent(self) -> None:
         build_dir = TEST_TEMP_ROOT
         build_dir.mkdir(exist_ok=True)

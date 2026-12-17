@@ -102,14 +102,16 @@ class LintTests(unittest.TestCase):
             child = root / 'child'
             child.mkdir()
             config = child / '.cpp-format'
-            config.write_text("Inherit: Parent\nLint:\n  Naming:\n    Objects:\n      Case: CamelCase\n", encoding="utf-8")
-            args = ['--stdin', '--lint-only', '--stdin-filename', str(child / 'a.cpp')]
-            result = self.run_tool(*args, text='int BadName;')
-            self.assertEqual(result.returncode, 0, result.stderr)
-            result = self.run_tool(*args, text='int good_name;')
-            self.assertEqual(result.returncode, 1, result.stderr)
-            config.write_text('Inherit: Parent\nLint:\n  Enabled: false\n', encoding="utf-8")
-            self.assertEqual(self.run_tool(*args, text='int BadName;').returncode, 0)
+            for inherit in ["Parent", "../.cpp-format"]:
+                with self.subTest(inherit=inherit):
+                    config.write_text(f"Inherit: {inherit}\nLint:\n  Naming:\n    Objects:\n      Case: CamelCase\n", encoding="utf-8")
+                    args = ['--stdin', '--lint-only', '--stdin-filename', str(child / 'a.cpp')]
+                    result = self.run_tool(*args, text='int BadName;')
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    result = self.run_tool(*args, text='int good_name;')
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    config.write_text(f'Inherit: {inherit}\nLint:\n  Enabled: false\n', encoding="utf-8")
+                    self.assertEqual(self.run_tool(*args, text='int BadName;').returncode, 0)
 
     def test_bad_options(self):
         for extra in ['--no-lint', '--validate', '-i', '-n', '--diff', '--dump-syntax-tree']:
