@@ -8,7 +8,7 @@ struct FormatterConfig;
 
 struct SyntaxNode;
 
-std::string FormatIncludeLineText(std::string_view text);
+std::string FormatIncludeLineText(std::string_view text, int spacesBeforeTrailingComments);
 
 std::string FormatIncludeRunText(
     const FormatterConfig& config,

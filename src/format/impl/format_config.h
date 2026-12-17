@@ -47,6 +47,7 @@ struct FormatterConfig {
     int columnLimit = 120;
     int indentWidth = 4;
     int tabWidth = 4;
+    int spacesBeforeTrailingComments = 2;
     std::string mainIncludeRegex = "(Test)?$";
     bool mainIncludeQuote = true;
     std::vector<std::string> expressionContinuationMacros;

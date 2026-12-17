@@ -30,7 +30,7 @@ enum class FormatOutputComment {
 // Finish trims and aligns the accumulated output and consumes this one-shot buffer.
 class FormatOutput {
 public:
-    FormatOutput(int indentWidth, int columnLimit);
+    FormatOutput(int indentWidth, int columnLimit, int spacesBeforeTrailingComments = 2);
     ~FormatOutput();
 
     void Reserve(size_t size);

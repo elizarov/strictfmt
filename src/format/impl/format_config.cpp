@@ -56,6 +56,7 @@ struct FormatterConfigPatch {
     std::optional<int> columnLimit;
     std::optional<int> indentWidth;
     std::optional<int> tabWidth;
+    std::optional<int> spacesBeforeTrailingComments;
     std::optional<std::string> mainIncludeRegex;
     std::optional<bool> mainIncludeQuote;
     std::array<std::optional<MacroCategoryEntries>, MACRO_CATEGORY_CONFIGS.size()> macroCategories;
@@ -519,6 +520,11 @@ FormatterConfigPatch ParseFormatterConfigPatch(std::string_view text) {
             patch.indentWidth = ParseInt(value, key);
         } else if (key == "TabWidth") {
             patch.tabWidth = ParseInt(value, key);
+        } else if (key == "SpacesBeforeTrailingComments") {
+            patch.spacesBeforeTrailingComments = ParseInt(UnquoteScalar(value), key);
+            if (*patch.spacesBeforeTrailingComments < 1) {
+                throw std::runtime_error("SpacesBeforeTrailingComments must be positive");
+            }
         } else if (key == "MainIncludeChar") {
             patch.mainIncludeQuote = UnquoteScalar(value) == "Quote";
         } else if (key == "IncludeIsMainRegex") {
@@ -563,6 +569,9 @@ FormatterConfig ApplyConfigPatch(FormatterConfig config, FormatterConfigPatch pa
     }
     if (patch.tabWidth.has_value()) {
         config.tabWidth = *patch.tabWidth;
+    }
+    if (patch.spacesBeforeTrailingComments.has_value()) {
+        config.spacesBeforeTrailingComments = *patch.spacesBeforeTrailingComments;
     }
     if (patch.mainIncludeRegex.has_value()) {
         config.mainIncludeRegex = std::move(*patch.mainIncludeRegex);

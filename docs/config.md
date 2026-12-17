@@ -2,7 +2,7 @@
 
 This document specifies formatter configuration and ignore files consumed by `strictfmt`.
 
-Formatter configuration is intentionally narrow and does not expose style policy knobs. Layout decisions are fixed in formatter source and documented in [format.md](format.md).
+Formatter configuration is intentionally narrow. The supported layout settings are listed below; other layout decisions are fixed in formatter source and documented in [format.md](format.md).
 
 ## Discovery and inheritance
 
@@ -22,6 +22,7 @@ Supported top-level keys:
 - `ColumnLimit`: integer target column for formatter-owned wrapping. The default is `120`.
 - `IndentWidth`: integer spaces per indentation level. The default is `4`.
 - `TabWidth`: integer tab display width. The default is `4`.
+- `SpacesBeforeTrailingComments`: positive integer minimum spaces before trailing `//` comments. The default is `2`; use `1` for a single space. Comment alignment may add further padding.
 - `IncludeCategories`: optional ordered list of include groups. Each entry requires `Regex`, and may set `Priority`; priorities sort ascending and default to list order. Regexes match the normalized include target with delimiters, such as `'<vector>'` or `'"util/path.h"'`.
 - `MainIncludeChar`: `Quote` (the default) considers quoted includes for main-header detection; `AngleBracket` considers angle-bracket includes.
 - `IncludeIsMainRegex`: allowed suffix regex for [main-header detection](#main-header-detection). The default is `(Test)?$`.

@@ -228,7 +228,7 @@ bool EndsWith(std::string_view value, std::string_view suffix) {
 
 bool Contains(std::string_view value, std::string_view needle) { return value.find(needle) != std::string_view::npos; }
 
-std::string NormalizeTrailingLineCommentSpacing(std::string_view line, size_t start) {
+std::string NormalizeTrailingLineCommentSpacing(std::string_view line, int spacesBeforeTrailingComments, size_t start) {
     bool inString = false;
     bool inChar = false;
     for (size_t index = start; index + 1 < line.size(); ++index) {
@@ -266,7 +266,7 @@ std::string NormalizeTrailingLineCommentSpacing(std::string_view line, size_t st
             return std::string(line);
         }
         std::string result(before);
-        result.append("  ");
+        result.append(static_cast<size_t>(std::max(1, spacesBeforeTrailingComments)), ' ');
         result.append(line.substr(index));
         return result;
     }

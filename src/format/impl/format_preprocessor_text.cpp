@@ -15,10 +15,10 @@ bool IsPreprocessorDirectiveNameChar(char ch) {
     return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_';
 }
 
-std::string CanonicalizePreprocessorDirectiveLine(std::string_view line) {
+std::string CanonicalizePreprocessorDirectiveLine(std::string_view line, int spacesBeforeTrailingComments) {
     const SyntaxNodeKind directiveKind = SyntaxNodeKindFromPreprocessorDirectiveLine(line);
     if (SyntaxNodeKindHasClass(directiveKind, SyntaxNodeClass::IncludeDirective)) {
-        return FormatIncludeLineText(line);
+        return FormatIncludeLineText(line, spacesBeforeTrailingComments);
     }
     if (!SyntaxNodeKindHasClass(directiveKind, SyntaxNodeClass::PreprocessorDirective)) {
         return std::string(line);
@@ -51,10 +51,10 @@ std::string CanonicalizePreprocessorDirectiveLine(std::string_view line) {
         result.push_back(' ');
         result.append(line.data() + cursor, line.size() - cursor);
     }
-    return NormalizeTrailingLineCommentSpacing(result);
+    return NormalizeTrailingLineCommentSpacing(result, spacesBeforeTrailingComments);
 }
 
-std::string CanonicalizePreprocessorDirectiveLines(std::string_view text) {
+std::string CanonicalizePreprocessorDirectiveLines(std::string_view text, int spacesBeforeTrailingComments) {
     std::string result;
     size_t start = 0;
     while (start <= text.size()) {
@@ -63,7 +63,7 @@ std::string CanonicalizePreprocessorDirectiveLines(std::string_view text) {
         if (!result.empty()) {
             result.push_back('\n');
         }
-        result.append(CanonicalizePreprocessorDirectiveLine(line));
+        result.append(CanonicalizePreprocessorDirectiveLine(line, spacesBeforeTrailingComments));
         if (end == std::string::npos) {
             break;
         }
@@ -84,8 +84,9 @@ std::string FormatPayloadLines(std::string_view text, const FormatPreprocessorTe
         const bool include = SyntaxNodeKindHasClass(
             SyntaxNodeKindFromPreprocessorDirectiveLine(trimmed), SyntaxNodeClass::IncludeDirective
         );
-        const std::string line = include ? std::string(trimmed) : NormalizeTrailingLineCommentSpacing(trimmed);
-        lines.push_back(CanonicalizePreprocessorDirectiveLine(line));
+        const std::string line = include ? std::string(trimmed) :
+            NormalizeTrailingLineCommentSpacing(trimmed, policy.spacesBeforeTrailingComments);
+        lines.push_back(CanonicalizePreprocessorDirectiveLine(line, policy.spacesBeforeTrailingComments));
         if (end == std::string::npos) {
             break;
         }
@@ -109,14 +110,17 @@ std::string FormatPayloadLines(std::string_view text, const FormatPreprocessorTe
 
 std::string FormatPreprocessorText(std::string_view text, const FormatPreprocessorTextPolicy& policy) {
     if (SyntaxNodeKindHasClass(SyntaxNodeKindFromPreprocessorDirectiveLine(text), SyntaxNodeClass::IncludeDirective)) {
-        return FormatIncludeLineText(text);
+        return FormatIncludeLineText(text, policy.spacesBeforeTrailingComments);
     }
     if (policy.payloadIndent) {
         return FormatPayloadLines(text, policy);
     }
     const bool hasLineBreak = text.find_first_of("\r\n") != std::string_view::npos;
     return CanonicalizePreprocessorDirectiveLines(
-        hasLineBreak ? PreservePreprocessorLines(text, policy.tabWidth) :
-            NormalizeTrailingLineCommentSpacing(CollapseSourceWhitespace(text, policy.tabWidth))
+        hasLineBreak ? PreservePreprocessorLines(text, policy.tabWidth, policy.spacesBeforeTrailingComments) :
+            NormalizeTrailingLineCommentSpacing(
+                CollapseSourceWhitespace(text, policy.tabWidth), policy.spacesBeforeTrailingComments
+            ),
+        policy.spacesBeforeTrailingComments
     );
 }

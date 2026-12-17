@@ -204,12 +204,12 @@ private:
         return index < node.items.size() && node.items[index].blankLineBefore;
     }
 
-    static int SpaceBeforeToken(const FormatBreakToken& token, bool lineHasText) {
+    int SpaceBeforeToken(const FormatBreakToken& token, bool lineHasText) const {
         if (!lineHasText) {
             return 0;
         }
         if (IsLineCommentToken(FormatBreakTokenValue(token))) {
-            return 2;
+            return std::max(1, config_.spacesBeforeTrailingComments);
         }
         return token.spaceBefore ? 1 : 0;
     }

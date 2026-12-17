@@ -133,6 +133,8 @@ GOLDEN_FIXTURES = (
      Path("src/format_macros_20_output.cpp"), TEST_ROOT / ".cpp-format-macros-20"),
     ("macros-22", Path("src/format_macros_22_input.cpp"),
      Path("src/format_macros_22_output.cpp"), TEST_ROOT / ".cpp-format-macros-22"),
+    ("trailing-comments", Path("src/format_trailing_comments_input.cpp"),
+     Path("src/format_trailing_comments_output.cpp"), TEST_ROOT / ".cpp-format-trailing-comments"),
     ("validation", Path("src/format_validation_input.cpp"),
      Path("src/format_validation_output.cpp"), TEST_ROOT / ".cpp-format-validation"),
 )
@@ -1906,6 +1908,35 @@ class FormatCommandTests(unittest.TestCase):
             self.assertIn("parse failed", result.stderr)
             self.assertNotIn("tree-sitter", result.stderr)
             self.assertIn("failed formatting", result.stdout)
+
+    def test_trailing_comment_spacing_config_inherits_and_overrides(self) -> None:
+        TEST_TEMP_ROOT.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="format_comment_spacing_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            nested = root / "nested"
+            nested.mkdir()
+            (root / ".cpp-format").write_text("SpacesBeforeTrailingComments: 1\n", encoding="utf-8")
+            child_style = nested / ".cpp-format"
+            source = "void Run(); // note\n"
+            for setting, spaces in (("", 1), ("SpacesBeforeTrailingComments: 3\n", 3)):
+                with self.subTest(setting=setting):
+                    child_style.write_text("Inherit: Parent\n" + setting, encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(child_style), cwd=root, input_text=source)
+                    self.assertEqual(0, result.returncode, msg=result.stderr)
+                    self.assertEqual("void Run();" + " " * spaces + "// note\n", result.stdout)
+
+    def test_trailing_comment_spacing_rejects_invalid_values(self) -> None:
+        TEST_TEMP_ROOT.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="format_comment_spacing_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            style = root / ".cpp-format"
+            for value, error in (("0", "positive"), ("-1", "positive"), ("many", "an integer")):
+                with self.subTest(value=value):
+                    style.write_text(f"SpacesBeforeTrailingComments: {value}\n", encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(style), cwd=root, input_text="void Run();\n")
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertEqual("", result.stdout)
+                    self.assertIn(f"SpacesBeforeTrailingComments must be {error}", result.stderr)
 
     def test_explicit_style_file_and_upward_discovery(self) -> None:
         build_dir = TEST_TEMP_ROOT

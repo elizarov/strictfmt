@@ -66,7 +66,7 @@ struct FormatLayoutProgram {
 // final alignment pass. Each write records its resolved indentation for replay.
 class FormatLayoutProgramBuilder {
 public:
-    FormatLayoutProgramBuilder(int indentWidth, int columnLimit);
+    FormatLayoutProgramBuilder(int indentWidth, int columnLimit, int spacesBeforeTrailingComments = 2);
 
     class Scope {
     public:
@@ -130,4 +130,6 @@ private:
     void TraceText(std::string_view text, size_t firstLine);
 };
 
-std::string EmitFormatLayoutProgram(const FormatLayoutProgram& program, int indentWidth, int columnLimit);
+std::string EmitFormatLayoutProgram(
+    const FormatLayoutProgram& program, int indentWidth, int columnLimit, int spacesBeforeTrailingComments = 2
+);

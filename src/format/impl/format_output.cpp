@@ -29,10 +29,14 @@ struct MacroContinuationPosition {
 }  // namespace
 
 struct FormatOutput::Impl {
-    Impl(int indentWidth, int columnLimit) : indentWidth_(indentWidth), columnLimit_(columnLimit) {}
+    Impl(int indentWidth, int columnLimit, int spacesBeforeTrailingComments) :
+        indentWidth_(indentWidth),
+        columnLimit_(columnLimit),
+        spacesBeforeTrailingComments_(std::max(1, spacesBeforeTrailingComments)) {}
 
     int indentWidth_;
     int columnLimit_;
+    int spacesBeforeTrailingComments_;
     FormatOutputState state_;
     std::string output_;
     std::vector<LineCommentPosition> lineComments_;
@@ -217,14 +221,15 @@ struct FormatOutput::Impl {
         bool lineComment,
         int structuralIndent
     ) {
-        if (spaceBefore || lineComment) {
-            Space();
-        }
         if (lineComment) {
-            output_.push_back(' ');
-            ++currentColumn_;
+            TrimTrailingSpaces();
+            output_.append(static_cast<size_t>(spacesBeforeTrailingComments_), ' ');
+            currentColumn_ += spacesBeforeTrailingComments_;
             activeCommentContinuationAnchor_ = RecordLineCommentPosition(alignmentGroup, text, true);
         } else {
+            if (spaceBefore) {
+                Space();
+            }
             activeCommentContinuationAnchor_.reset();
         }
         Write(text, structuralIndent);
@@ -457,8 +462,8 @@ struct FormatOutput::Impl {
     }
 };
 
-FormatOutput::FormatOutput(int indentWidth, int columnLimit) :
-    impl_(std::make_unique<Impl>(std::max(1, indentWidth), columnLimit)) {}
+FormatOutput::FormatOutput(int indentWidth, int columnLimit, int spacesBeforeTrailingComments) :
+    impl_(std::make_unique<Impl>(std::max(1, indentWidth), columnLimit, spacesBeforeTrailingComments)) {}
 FormatOutput::~FormatOutput() = default;
 
 void FormatOutput::Reserve(size_t size) { impl_->Reserve(size); }

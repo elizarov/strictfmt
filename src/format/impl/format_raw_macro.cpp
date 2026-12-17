@@ -496,7 +496,7 @@ std::string NormalizeSourceLineWhitespace(std::string_view text, int tabWidth) {
     return result;
 }
 
-std::string PreservePreprocessorLines(std::string_view text, int tabWidth) {
+std::string PreservePreprocessorLines(std::string_view text, int tabWidth, int spacesBeforeTrailingComments) {
     const std::string normalized = NormalizeSourceLineWhitespace(text, tabWidth);
     std::string result;
     size_t start = 0;
@@ -507,7 +507,7 @@ std::string PreservePreprocessorLines(std::string_view text, int tabWidth) {
         if (!result.empty()) {
             result.push_back('\n');
         }
-        result.append(NormalizeTrailingLineCommentSpacing(line));
+        result.append(NormalizeTrailingLineCommentSpacing(line, spacesBeforeTrailingComments));
         if (end == std::string::npos) {
             break;
         }
@@ -518,7 +518,9 @@ std::string PreservePreprocessorLines(std::string_view text, int tabWidth) {
 
 namespace {
 
-std::string NormalizeRawMacroReplacement(std::string_view text, int bodyIndentLevel, int indentWidth, int tabWidth) {
+std::string NormalizeRawMacroReplacement(
+    std::string_view text, int bodyIndentLevel, int indentWidth, int tabWidth, int spacesBeforeTrailingComments
+) {
     // A final splice belongs to this definition, not to the following source line.
     // Drop empty continuation lines before the line-preserving formatter trims newlines.
     while (!text.empty()) {
@@ -537,10 +539,14 @@ std::string NormalizeRawMacroReplacement(std::string_view text, int bodyIndentLe
     }
     if (text.find_first_of("\r\n") != std::string_view::npos) {
         return ReindentRawMacroBody(
-            PreservePreprocessorLines(text, tabWidth), bodyIndentLevel, indentWidth, std::max(1, tabWidth)
+            PreservePreprocessorLines(text, tabWidth, spacesBeforeTrailingComments),
+            bodyIndentLevel,
+            indentWidth,
+            std::max(1, tabWidth)
         );
     }
-    std::string collapsed = NormalizeTrailingLineCommentSpacing(CollapseSourceWhitespace(text, tabWidth));
+    std::string collapsed =
+        NormalizeTrailingLineCommentSpacing(CollapseSourceWhitespace(text, tabWidth), spacesBeforeTrailingComments);
     if (!collapsed.empty() && StartsWithHorizontalSpace(text)) {
         collapsed.insert(collapsed.begin(), ' ');
     }
@@ -549,8 +555,11 @@ std::string NormalizeRawMacroReplacement(std::string_view text, int bodyIndentLe
 
 }  // namespace
 
-RawMacroLayout FormatRawMacroReplacement(std::string_view text, int bodyIndentLevel, int indentWidth, int tabWidth) {
-    const std::string normalized = NormalizeRawMacroReplacement(text, bodyIndentLevel, indentWidth, tabWidth);
+RawMacroLayout FormatRawMacroReplacement(
+    std::string_view text, int bodyIndentLevel, int indentWidth, int tabWidth, int spacesBeforeTrailingComments
+) {
+    const std::string normalized =
+        NormalizeRawMacroReplacement(text, bodyIndentLevel, indentWidth, tabWidth, spacesBeforeTrailingComments);
     RawMacroLayout result;
     size_t start = 0;
     for (size_t continuation : InspectRawMacroText(normalized).continuations) {

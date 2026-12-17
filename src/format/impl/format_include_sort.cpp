@@ -127,7 +127,7 @@ std::string_view HeaderNameTarget(std::string_view text) {
     return text.substr(0, end);
 }
 
-IncludeText ParseIncludeText(std::string_view text) {
+IncludeText ParseIncludeText(std::string_view text, int spacesBeforeTrailingComments) {
     std::string_view rest = ConsumeIncludeDirective(text);
     std::string_view target = HeaderNameTarget(rest);
     if (target.empty()) {
@@ -142,7 +142,7 @@ IncludeText ParseIncludeText(std::string_view text) {
         line.push_back(' ');
         line.append(suffix);
     }
-    line = NormalizeTrailingLineCommentSpacing(line, headerEnd);
+    line = NormalizeTrailingLineCommentSpacing(line, spacesBeforeTrailingComments, headerEnd);
     return {.line = std::move(line), .target = std::string(target)};
 }
 
@@ -270,14 +270,16 @@ int IncludePriority(IncludeSortContext& context, std::string_view target) {
 
 bool IsIncludeNode(const SyntaxNode& node) { return node.kind == SyntaxNodeKind::PreprocInclude; }
 
-std::string FormatIncludeTextsPreservingOrder(const std::vector<std::string>& includeTexts) {
+std::string
+    FormatIncludeTextsPreservingOrder(const std::vector<std::string>& includeTexts, int spacesBeforeTrailingComments)
+{
     std::string result;
     for (const std::string& text : includeTexts) {
         if (TrimView(text).empty()) {
             result.push_back('\n');
             continue;
         }
-        result += ParseIncludeText(text).line;
+        result += ParseIncludeText(text, spacesBeforeTrailingComments).line;
         result.push_back('\n');
     }
     return result;
@@ -290,7 +292,7 @@ std::string FormatIncludeEntriesText(
     bool isFirstIncludeRun = true
 ) {
     if (config.includeGroups.empty()) {
-        return FormatIncludeTextsPreservingOrder(includeTexts);
+        return FormatIncludeTextsPreservingOrder(includeTexts, config.spacesBeforeTrailingComments);
     }
 
     IncludeSortContext context = BuildIncludeSortContext(config, sourcePath, isFirstIncludeRun);
@@ -300,7 +302,7 @@ std::string FormatIncludeEntriesText(
         if (TrimView(text).empty()) {
             continue;
         }
-        IncludeText include = ParseIncludeText(text);
+        IncludeText include = ParseIncludeText(text, config.spacesBeforeTrailingComments);
         includes.push_back({
             .line = std::move(include.line),
             .target = include.target,
@@ -382,7 +384,9 @@ std::string
 
 }  // namespace
 
-std::string FormatIncludeLineText(std::string_view text) { return ParseIncludeText(text).line; }
+std::string FormatIncludeLineText(std::string_view text, int spacesBeforeTrailingComments) {
+    return ParseIncludeText(text, spacesBeforeTrailingComments).line;
+}
 
 std::string FormatIncludeRunText(
     const FormatterConfig& config, const SyntaxNode& includeRun, std::string_view sourcePath, bool isFirstIncludeRun

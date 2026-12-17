@@ -217,7 +217,7 @@ public:
         breakModelDump_(breakModelDump),
         indentWidth_(std::max(1, config.indentWidth)),
         tabWidth_(std::max(1, config.tabWidth)),
-        output_(indentWidth_, config.columnLimit) {}
+        output_(indentWidth_, config.columnLimit, config.spacesBeforeTrailingComments) {}
 
     std::unique_ptr<const FormatLayoutTree>
         Plan(const std::vector<PrintToken>& tokens, size_t sourceSize, std::span<const SyntaxNode> syntaxNodes)
@@ -1412,8 +1412,9 @@ private:
         }
         if (token.syntaxKind == SyntaxNodeKind::RawMacroReplacement) {
             FlushPendingTokens();
-            const RawMacroLayout replacement =
-                FormatRawMacroReplacement(token.text, CurrentLineIndentLevel() + 1, indentWidth_, tabWidth_);
+            const RawMacroLayout replacement = FormatRawMacroReplacement(
+                token.text, CurrentLineIndentLevel() + 1, indentWidth_, tabWidth_, config_.spacesBeforeTrailingComments
+            );
             output_.WriteMacroText(replacement.text, replacement.continuations, indentLevel_);
             NewLine();
             return;
@@ -1503,7 +1504,9 @@ private:
 
     void PrintPreprocessor(const PrintToken& token, const PrintToken* next) {
         layoutTree_->Chains().AnalyzeDirective(currentTokenIndex_);
-        const std::string line = FormatPreprocessorText(token.text, {.tabWidth = tabWidth_});
+        const std::string line = FormatPreprocessorText(
+            token.text, {.tabWidth = tabWidth_, .spacesBeforeTrailingComments = config_.spacesBeforeTrailingComments}
+        );
         const SyntaxNodeKind lineDirectiveKind = SyntaxNodeKindFromPreprocessorDirectiveLine(line);
         const bool isInclude = PrintTokenSyntaxHasClass(token, SyntaxNodeClass::IncludeDirective) ||
             SyntaxNodeKindHasClass(lineDirectiveKind, SyntaxNodeClass::IncludeDirective);
@@ -1528,9 +1531,12 @@ private:
                 NewLine();
             }
             const int declarationIndent = output_.State().pendingIndentLevel.value_or(indentLevel_);
-            const std::string outputLine = FormatPreprocessorText(
-                token.text, {.payloadIndent = declarationIndent, .indentWidth = indentWidth_, .tabWidth = tabWidth_}
-            );
+            const std::string outputLine = FormatPreprocessorText(token.text, {
+                .payloadIndent = declarationIndent,
+                .indentWidth = indentWidth_,
+                .tabWidth = tabWidth_,
+                .spacesBeforeTrailingComments = config_.spacesBeforeTrailingComments
+            });
             output_.WriteVerbatim(outputLine);
             NewLine();
             output_.SetPendingIndent(declarationIndent);
@@ -1577,9 +1583,12 @@ private:
             NewLine();
         }
         const std::string outputLine =
-            listConditional && !token.structuredPreprocessor && listItemIndent ? FormatPreprocessorText(
-                token.text, {.payloadIndent = *listItemIndent, .indentWidth = indentWidth_, .tabWidth = tabWidth_}
-            ) : line;
+            listConditional && !token.structuredPreprocessor && listItemIndent ? FormatPreprocessorText(token.text, {
+                .payloadIndent = *listItemIndent,
+                .indentWidth = indentWidth_,
+                .tabWidth = tabWidth_,
+                .spacesBeforeTrailingComments = config_.spacesBeforeTrailingComments
+            }) : line;
         output_.WriteVerbatim(outputLine);
         NewLine();
         if (closesConditionalBlockHeader) {
@@ -2124,7 +2133,9 @@ std::string PrintFormatModel(
     const auto layout = LayoutPlanner(config, sourcePath, stats, breakModelDump).Plan(tokens, sourceSize, model.nodes);
     const auto emitStart =
         stats == nullptr ? std::chrono::steady_clock::time_point{} : std::chrono::steady_clock::now();
-    std::string result = EmitFormatLayoutProgram(layout->Program(), config.indentWidth, config.columnLimit);
+    std::string result = EmitFormatLayoutProgram(
+        layout->Program(), config.indentWidth, config.columnLimit, config.spacesBeforeTrailingComments
+    );
     if (stats != nullptr) {
         stats->emit += std::chrono::steady_clock::now() - emitStart;
         stats->print += std::chrono::steady_clock::now() - printStart;

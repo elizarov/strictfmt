@@ -4,8 +4,9 @@
 #include <stdexcept>
 #include <utility>
 
-FormatLayoutProgramBuilder::FormatLayoutProgramBuilder(int indentWidth, int columnLimit) :
-    indentWidth_(std::max(1, indentWidth)), measure_(indentWidth_, columnLimit) {}
+FormatLayoutProgramBuilder::FormatLayoutProgramBuilder(
+    int indentWidth, int columnLimit, int spacesBeforeTrailingComments
+) : indentWidth_(std::max(1, indentWidth)), measure_(indentWidth_, columnLimit, spacesBeforeTrailingComments) {}
 
 FormatLayoutProgramBuilder::Scope
     FormatLayoutProgramBuilder::TokenScope(const PrintToken& token, FormatLayoutOwnerId owner)
@@ -186,8 +187,10 @@ void FormatLayoutProgramBuilder::WriteComment(
     TraceText(text, first);
 }
 
-std::string EmitFormatLayoutProgram(const FormatLayoutProgram& program, int indentWidth, int columnLimit) {
-    FormatOutput output(indentWidth, columnLimit);
+std::string EmitFormatLayoutProgram(
+    const FormatLayoutProgram& program, int indentWidth, int columnLimit, int spacesBeforeTrailingComments
+) {
+    FormatOutput output(indentWidth, columnLimit, spacesBeforeTrailingComments);
     output.Reserve(program.reserveSize);
     for (const auto& command : program.commands) {
         const int indent = program.anchors.at(command.anchor).indent;
