@@ -463,6 +463,13 @@ constexpr auto kSyntaxKindMappings = std::to_array<SyntaxKindMapping>({
         kConditionalPreprocessorOpenClasses | Bit(SyntaxNodeClass::SourceItemScope)
     ),
     Tree(SyntaxNodeKind::ControlContinuation, "do_statement_condition"),
+    Tree(
+        SyntaxNodeKind::PreprocIf,
+        "preproc_compound_prefix",
+        kAllowedPreprocessorContainerClasses |
+            kSupportedPreprocessorPlacementClasses |
+            Bit(SyntaxNodeClass::ConditionalBlockHeader)
+    ),
     Tree(SyntaxNodeKind::Tree, "selected_try_prefix", Bit(SyntaxNodeClass::ConditionalBlockHeader)),
     Tree(
         SyntaxNodeKind::PreprocIf,

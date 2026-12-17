@@ -112,6 +112,7 @@ function sharedSymbolNames(rule) {
 function statementBlocks($) {
   return choice(
     $.compound_statement, $.switch_statement, $.try_statement,
+    alias($.preproc_selected_compound_statement, $.compound_statement),
     alias($.preproc_selected_try_statement, $.try_statement),
     alias($.conditional_if_statement, $.if_statement),
     alias($.preproc_selected_braced_else_statement, $.preproc_selected_else_statement),
@@ -551,6 +552,10 @@ module.exports = grammar(C, {
     [$.preproc_ifdef, $._preproc_opening_condition, $.preproc_if_in_closed_statement],
     [$.initializer_pair, $.binary_expression],
     [$._initializer_list_entry],
+    [$._field_initializer_list_content],
+    [$.preproc_if_in_stream_operator_chain, $.preproc_if_in_binary_suffix],
+    [$.preproc_else_in_stream_operator_chain, $.preproc_else_in_binary_suffix],
+    [$.preproc_elif_in_stream_operator_chain, $.preproc_elif_in_binary_suffix],
     [$.comma_expression, $._initializer_list_entry],
     [$._block_item, $._initializer_list_entry],
     [$._declaration_modifiers, $.type_descriptor, $._macro_parameter_declaration],
@@ -873,9 +878,7 @@ module.exports = grammar(C, {
     [$._preproc_opening_condition, $.preproc_if_in_function_return_type],
     [$._preproc_opening_condition, $.preproc_ifdef_in_function_return_type],
     [$._preproc_opening_condition, $.preproc_if_in_stream_operator_chain],
-    [$._preproc_opening_condition, $.preproc_ifdef_in_stream_operator_chain],
     [$._preproc_opening_condition, $.preproc_if_in_initializer_list, $.preproc_if_in_stream_operator_chain],
-    [$._preproc_opening_condition, $.preproc_if_in_initializer_list, $.preproc_ifdef_in_stream_operator_chain],
     [$._preproc_opening_condition, $.preproc_if_in_field_declaration_list],
     [$._preproc_opening_condition, $.preproc_if_in_function_definition_prefix],
     [$._preproc_opening_condition, $.preproc_ifdef_in_function_definition_prefix],
@@ -1663,16 +1666,15 @@ module.exports = grammar(C, {
 
     ...preprocIf(
       '_in_stream_operator_chain',
-      $ => $._stream_operator_chain_parts,
+      $ => optional($._stream_operator_chain_parts),
       0,
-      PREPROC_IFDEF | PREPROC_ELSE,
+      PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER,
       false,
     ),
 
     _stream_operator_chain_parts: $ => repeat1(choice(
       $.stream_operator_chain_suffix,
       alias($.preproc_if_in_stream_operator_chain, $.preproc_if),
-      alias($.preproc_ifdef_in_stream_operator_chain, $.preproc_ifdef),
     )),
 
     stream_operator_chain_suffix: $ => prec.left(PREC.SHIFT, repeat1(seq(
@@ -1716,16 +1718,16 @@ module.exports = grammar(C, {
 
     ...preprocIf(
       '_in_field_initializer_list',
-      $ => seq(commaSep1($.field_initializer), optional(',')),
+      $ => optional($._field_initializer_list_content),
       2,
-      PREPROC_IFDEF | PREPROC_ELSE | PREPROC_SHARED_OPENER,
+      PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER,
       false,
     ),
     ...preprocIf(
       '_in_field_initializer_list_leading_comma',
-      $ => seq(',', commaSep1($.field_initializer), optional(',')),
+      $ => optional(seq($._field_initializer_list_continuation, optional(','))),
       3,
-      PREPROC_IFDEF | PREPROC_SHARED_OPENER,
+      PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER,
       false,
     ),
     macro_template_declaration: $ => seq(
@@ -2483,6 +2485,13 @@ module.exports = grammar(C, {
     //   A b {};
     compound_statement: $ => prec(-1, seq('{', $._compound_statement_tail)),
 
+    preproc_selected_compound_statement: $ => seq(
+      $.preproc_compound_prefix,
+      $._compound_statement_tail,
+    ),
+
+    ...selectedStatementPrefix('compound', _ => '{'),
+
     _compound_statement_tail: $ => prec(-1, seq(
       repeat($._block_item),
       choice('}', $.preproc_if_in_block_close, alias($._case_block_end, $.case_statement)),
@@ -2511,31 +2520,35 @@ module.exports = grammar(C, {
     if_transition_header: $ => prec(-1, seq('else', $._if_header, '{')),
     else_transition_header: $ => prec(-1, seq('else', '{')),
 
-    field_initializer_list: $ => {
-      const preprocItem = preprocListItem($, '_in_field_initializer_list', PREPROC_IFDEF | PREPROC_SHARED_OPENER);
-      const leadingPreprocItem = preprocListItem($, '_in_field_initializer_list_leading_comma', PREPROC_IFDEF | PREPROC_SHARED_OPENER);
-      const tailItem = choice(
-        seq(',', $.field_initializer),
-        seq(preprocItem, optional($.field_initializer)),
-        leadingPreprocItem,
+    field_initializer_list: $ => choice(
+      seq(':', $._field_initializer_list_content),
+      preprocListItem($, '_in_field_initializer_clause', PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER),
+    ),
+
+    _field_initializer_list_content: $ => seq(
+      choice(
+        $.field_initializer,
         seq(
-          ',',
-          preprocListItem($, '_in_field_initializer_list', PREPROC_IFDEF | PREPROC_SHARED_OPENER),
+          preprocListItem($, '_in_field_initializer_list', PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER),
           optional($.field_initializer),
         ),
-      );
-      return choice(
-        seq(
-          ':',
-          choice(
-            $.field_initializer,
-            seq(preprocItem, optional($.field_initializer)),
-          ),
-          repeat(tailItem),
-        ),
-        preprocListItem($, '_in_field_initializer_clause', PREPROC_IFDEF | PREPROC_SHARED_OPENER),
-      );
-    },
+      ),
+      optional($._field_initializer_list_continuation),
+      optional(','),
+    ),
+
+    _field_initializer_list_continuation: $ => repeat1(choice(
+      seq(',', $.field_initializer),
+      seq(
+        optional(','),
+        preprocListItem($, '_in_field_initializer_list', PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER),
+        optional($.field_initializer),
+      ),
+      seq(
+        preprocListItem($, '_in_field_initializer_list_leading_comma', PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER),
+        optional($.field_initializer),
+      ),
+    )),
 
     ...preprocIf('_in_field_initializer_clause', $ => $.field_initializer_list, 1, PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER, false),
 
@@ -5110,14 +5123,10 @@ module.exports = grammar(C, {
       return choice(
         prec.left(PREC.LOGICAL_OR, seq(
           field('left', $.expression),
-          choice(
-            alias($.preproc_if_in_stream_operator_chain, $.preproc_if),
-            alias($.preproc_ifdef_in_stream_operator_chain, $.preproc_ifdef),
-          ),
+          alias($.preproc_if_in_stream_operator_chain, $.preproc_if),
           repeat(choice(
             $.stream_operator_chain_suffix,
             alias($.preproc_if_in_stream_operator_chain, $.preproc_if),
-            alias($.preproc_ifdef_in_stream_operator_chain, $.preproc_ifdef),
           )),
         )),
         prec.right(PREC.LOGICAL_OR, seq(

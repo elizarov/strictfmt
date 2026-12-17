@@ -73,10 +73,18 @@ inline bool PrintTokenSyntaxHasClass(const PrintToken& token, SyntaxNodeClass sy
 }
 
 inline bool PrintTokenIsConditionalBlockOpeningBrace(const PrintToken& token) {
-    return token.syntaxKind == SyntaxNodeKind::LeftBrace &&
-        token.node != nullptr &&
-        token.node->parent != nullptr &&
-        SyntaxNodeHasClass(*token.node->parent, SyntaxNodeClass::ConditionalBlockHeader);
+    if (token.syntaxKind != SyntaxNodeKind::LeftBrace || token.node == nullptr) {
+        return false;
+    }
+    const SyntaxNode* header = token.node->parent;
+    while (
+        header != nullptr &&
+        !SyntaxNodeHasClass(*header, SyntaxNodeClass::ConditionalBlockHeader) &&
+        SyntaxNodeHasClass(*header, SyntaxNodeClass::ConditionalBranchSeparatorDirective)
+    ) {
+        header = header->parent;
+    }
+    return header != nullptr && SyntaxNodeHasClass(*header, SyntaxNodeClass::ConditionalBlockHeader);
 }
 
 inline bool PrintTokenIsSingleLineTrailingComma(const PrintToken& token) {

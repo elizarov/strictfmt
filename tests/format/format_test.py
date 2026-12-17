@@ -548,6 +548,8 @@ class FormatCommandTests(unittest.TestCase):
             "#if MODE\nBefore(); if (inner)\n#else\nif (inner)\n#endif\n{ Run(); }\n",
             "#if MODE\nBefore(); if (inner) {\n#else\nif (inner) {\n#endif\nRun(); }\n",
             "#if MODE\nBefore(); if (inner) {\n#else\nif (inner) {\n#endif\nRun(); } else { Skip(); }\n",
+            "if (inner)\n#if MODE\nBefore(); {\n#else\n{\n#endif\nRun(); }\n",
+            "if (inner)\n#if MODE\n{\n#endif\nRun();\n#if MODE\n}\n#endif\n",
         )
         for body in bodies:
             with self.subTest(body=body):

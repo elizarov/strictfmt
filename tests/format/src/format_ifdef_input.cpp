@@ -2620,3 +2620,241 @@ B |
 #endif
 D, C);
 }
+
+// Constructor initializer branches compose across alternatives and nested groups.
+struct SelectedConstructorMembers {
+SelectedConstructorMembers(int value):first(value)
+#ifdef PLATFORM
+,second(value),third(value)
+#elif OTHER_PLATFORM
+#if NESTED
+,second(1)
+#else
+,second(2)
+#endif
+,third(value)
+#else
+,second(0),third(0)
+#endif
+,last(value){}
+
+SelectedConstructorMembers():
+#if PRIMARY
+first(1),
+#ifdef NESTED
+second(2),third(3),
+#elif OTHER
+second(4),third(5),
+#else
+second(6),third(7),
+#endif
+#elif SECONDARY
+first(8),second(9),third(10),
+#else
+first(0),second(0),third(0),
+#endif
+last(0){}
+
+SelectedConstructorMembers(bool enabled):first(0)
+#if OPTIONAL
+#if NESTED
+,second(1)
+#elif OTHER
+,second(2)
+#else
+#endif
+#else
+#endif
+,last(enabled){}
+};
+
+// Stream links support nested alternatives and branches that contribute no links.
+void ConditionalStreamAlternatives(){
+stream<<first
+#if PRIMARY
+<<Select(a,b)
+#elif SECONDARY
+#ifdef INNER
+<<second
+#elif ANOTHER
+<<third
+#else
+#endif
+#else
+<<fallback
+#endif
+<<last;
+stream>>first
+#ifndef PLATFORM
+>>second
+#elif OTHER
+>>third
+#else
+>>last
+#endif
+;
+}
+
+// Conditional plain blocks retain branch-local items and recurse through blocks.
+void ConditionalPlainBlocks(){
+#ifndef PLATFORM
+Prepare();
+{
+#endif
+Work();
+#ifndef PLATFORM
+Finish();
+}
+AfterClose();
+#endif
+After();
+}
+
+void ConditionalPlainBlockAlternatives(){
+#if PRIMARY
+BeforeFirst();
+#ifdef INNER
+{
+#elif OTHER_INNER
+{
+#else
+{
+#endif
+#elif SECONDARY
+BeforeSecond();
+{
+#else
+{
+#endif
+Work();
+#if PRIMARY
+#ifdef INNER
+}
+#elif OTHER_INNER
+}
+#else
+}
+#endif
+#elif SECONDARY
+}
+#else
+}
+#endif
+After();
+}
+
+void NestedConditionalPlainBlocks(){
+#if OUTER
+{
+#endif
+OuterWork();
+#if INNER
+{
+#endif
+InnerWork();
+#if INNER
+}
+#endif
+AfterInner();
+#if OUTER
+}
+#endif
+AfterOuter();
+}
+
+// Selected blocks remain ordinary statements inside function and lambda bodies.
+int ConditionalFunctionBlock(int value){
+#if PRIMARY
+{
+#else
+{
+#endif
+return value;
+}
+}
+
+auto conditionalLambda=[](int value){
+#if PRIMARY
+{
+#else
+{
+#endif
+return value;
+}
+};
+
+void WrappedConditionalPlainBlock(bool outer,bool inner){
+if(outer)
+if(inner)
+#if PRIMARY
+{
+#else
+{
+#endif
+Work();
+#if PRIMARY
+}
+#else
+}
+#endif
+}
+
+// A selected constructor fragment may own both boundary commas.
+struct ConstructorBoundaryCommas {
+ConstructorBoundaryCommas(int value):first(value)
+#if PRIMARY
+,second(value),
+#elif SECONDARY
+#if INNER
+,second(1),
+#else
+,second(2),
+#endif
+#else
+,second(0),
+#endif
+last(value){}
+};
+
+// Macro-defined functions can contain selected block statements.
+SELECTED_MACRO_BODY(value){
+#if PRIMARY
+{
+#else
+{
+#endif
+Work();
+}
+}
+
+void ConditionalMacroPrefixedBlock(){
+FORMAT_STATEMENT_PREFIX_LOOP(items)
+#if PRIMARY
+{
+#elif SECONDARY
+{
+#else
+{
+#endif
+Work();
+}
+}
+
+// A class item call can precede a whole-item conditional as well.
+class SelectedClassItems {
+ENTRY(One)
+ENTRY(Another)
+#if A
+ENTRY(Two)
+#endif
+ENTRY(Three)
+};
+
+// A following conditional can contain ordinary declarations with default arguments.
+namespace ConditionalMacroDeclarations {
+DECLARE_ITEM(One)
+#ifdef A
+int First();
+Ptr Last(Ptr p,const std::string& s,const std::optional<std::string>& o=std::nullopt);
+#endif
+}

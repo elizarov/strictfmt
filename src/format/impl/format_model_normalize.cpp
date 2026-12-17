@@ -330,7 +330,9 @@ bool ConditionalHeaderIsExhaustive(const SyntaxNode& node) {
         if (child == nullptr) {
             continue;
         }
-        if (SyntaxNodeHasClass(*child, SyntaxNodeClass::ConditionalBlockHeader)) {
+        if (child->kind == SyntaxNodeKind::LeftBrace) {
+            hasHeader = true;
+        } else if (SyntaxNodeHasClass(*child, SyntaxNodeClass::ConditionalBlockHeader)) {
             hasHeader |= ConditionalHeaderIsExhaustive(*child);
         } else if (child->kind == SyntaxNodeKind::PreprocElse || child->kind == SyntaxNodeKind::PreprocElif) {
             alternative = child;
@@ -380,7 +382,10 @@ bool ConditionalHeaderHasLeadingItems(const SyntaxNode& node) {
             if (ConditionalHeaderHasLeadingItems(*child)) {
                 return true;
             }
-        } else if (!SyntaxNodeHasClass(*child, SyntaxNodeClass::ConditionalBlockHeader)) {
+        } else if (
+            child->kind != SyntaxNodeKind::LeftBrace &&
+            !SyntaxNodeHasClass(*child, SyntaxNodeClass::ConditionalBlockHeader)
+        ) {
             return true;
         }
     }
