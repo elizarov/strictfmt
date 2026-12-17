@@ -24,7 +24,8 @@ T Identity(T value) {
 }
 
 struct Record {
-    Record() {}
+    Record() {
+    }
     explicit Record(int value) : value_(value) {
         Check();
     }
@@ -38,8 +39,10 @@ struct Record {
     int value_;
 };
 
-void Empty() {}
-void Semicolon() {}
+void Empty() {
+}
+void Semicolon() {
+}
 void WithLambda() {
     Run([] {
         Work();
@@ -56,7 +59,8 @@ void WithLocalType() {
 auto callback = [] {
     return 1;
 };
-auto empty = [] {};
+auto empty = [] {
+};
 auto captured = [value = 1](auto increment) mutable -> int {
     return value += increment;
 };
@@ -68,12 +72,73 @@ void CheckFailure() {
         },
         Error
     );
-    EXPECT_THROW({}, Error);
+    EXPECT_THROW(
+        {
+        },
+        Error
+    );
+    EXPECT_THROW(
+        {
+            {
+                {
+                }
+            }
+        },
+        Error
+    );
+    EXPECT_THROW(
+        {
+        },
+        {}
+    );
+    Consume({}, {{}}, Record{});
 }
 TEST_CASE(example) {
     Work();
 }
+
 #define DEFINE_FUNCTION(name) \
     int name() {              \
         return 1;             \
     }
+
+struct EmptyRecord {
+};
+
+enum class EmptyEnum {
+};
+
+namespace EmptyNamespace {
+
+}
+extern "C" {
+
+}
+void EmptyControl() {
+    if (ready) {
+    } else {
+    }
+    while (ready) {
+    }
+    for (;;) {
+    }
+    try {
+    } catch (...) {
+    }
+    switch (value) {
+        case 0: {
+        }
+    }
+}
+
+#define EMPTY_FUNCTION(name) void name() { \
+    }
+
+struct Actor {
+    ROUTE(State, {
+        Handle(Events::Bootstrap::Type, Bootstrap)
+
+        Ignore(SetNodeResponse)
+        Ignore(RemoveNodeResponse)
+    })
+};

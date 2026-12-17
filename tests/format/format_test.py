@@ -133,6 +133,10 @@ GOLDEN_FIXTURES = (
      Path("src/format_macros_20_output.cpp"), TEST_ROOT / ".cpp-format-macros-20"),
     ("macros-22", Path("src/format_macros_22_input.cpp"),
      Path("src/format_macros_22_output.cpp"), TEST_ROOT / ".cpp-format-macros-22"),
+    ("colon-lists", Path("src/format_colon_lists_input.cpp"),
+     Path("src/format_colon_lists_output.cpp"), TEST_ROOT / ".cpp-format-colon-lists"),
+    ("expanded-colon-lists", Path("src/format_expanded_colon_lists_input.cpp"),
+     Path("src/format_expanded_colon_lists_output.cpp"), TEST_ROOT / ".cpp-format-expanded-colon-lists"),
     ("expanded-functions", Path("src/format_expanded_functions_input.cpp"),
      Path("src/format_expanded_functions_output.cpp"), TEST_ROOT / ".cpp-format-expanded-functions"),
     ("trailing-comments", Path("src/format_trailing_comments_input.cpp"),
@@ -1910,6 +1914,38 @@ class FormatCommandTests(unittest.TestCase):
             self.assertIn("parse failed", result.stderr)
             self.assertNotIn("tree-sitter", result.stderr)
             self.assertIn("failed formatting", result.stdout)
+
+    def test_colon_list_style_config_inherits_and_overrides(self) -> None:
+        TEST_TEMP_ROOT.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="format_colon_lists_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            nested = root / "nested"
+            nested.mkdir()
+            (root / ".cpp-format").write_text("ColonListStyle: ForceBeforeComma\nColumnLimit: 20\n", encoding="utf-8")
+            child_style = nested / ".cpp-format"
+            source = "T::T():First(1),Second(2){}\n"
+            for setting, expected in (
+                ("", "T::T()\n    : First(1)\n    , Second(2) {}\n"),
+                ("ColonListStyle: Default\n", "T::T() :\n    First(1),\n    Second(2) {}\n"),
+            ):
+                with self.subTest(setting=setting):
+                    child_style.write_text("Inherit: Parent\n" + setting, encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(child_style), cwd=root, input_text=source)
+                    self.assertEqual(0, result.returncode, msg=result.stderr)
+                    self.assertEqual(expected, result.stdout)
+
+    def test_colon_list_style_rejects_invalid_values(self) -> None:
+        TEST_TEMP_ROOT.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="format_colon_lists_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            style = root / ".cpp-format"
+            for value in ("", "true", "Auto", "BeforeComma", "AfterComma"):
+                with self.subTest(value=value):
+                    style.write_text(f"ColonListStyle: {value}\n", encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(style), cwd=root, input_text="void Run();\n")
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertEqual("", result.stdout)
+                    self.assertIn("ColonListStyle must be Default or ForceBeforeComma", result.stderr)
 
     def test_compact_function_bodies_config_inherits_and_overrides(self) -> None:
         TEST_TEMP_ROOT.mkdir(exist_ok=True)

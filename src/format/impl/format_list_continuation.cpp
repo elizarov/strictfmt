@@ -52,9 +52,13 @@ bool HasDirectCommentChild(const SyntaxNode& node) {
 }  // namespace
 
 struct FormatListContinuation::Impl {
-    explicit Impl(FormatLayoutTree& tree) : tree_(tree), tokens_(tree.Tokens()) {}
+    explicit Impl(FormatLayoutTree& tree, const FormatterConfig* config) :
+        tree_(tree),
+        leadingPrefixSeparators_(config != nullptr && config->colonListStyle == ColonListStyle::ForceBeforeComma),
+        tokens_(tree.Tokens()) {}
 
     FormatLayoutTree& tree_;
+    bool leadingPrefixSeparators_;
 
     std::span<const PrintToken> tokens_;
     std::unordered_map<const SyntaxNode*, MandatoryBlockSplitListContext> mandatoryBlockSplitListContexts_;
@@ -341,6 +345,11 @@ struct FormatListContinuation::Impl {
     };
 
     std::unordered_map<const SyntaxNode*, Selection> selections_;
+
+    bool UsesLeadingSeparators(const SyntaxNode* list) const {
+        return leadingPrefixSeparators_ && list != nullptr && SyntaxNodeHasClass(*list, SyntaxNodeClass::PrefixList);
+    }
+
     std::optional<MandatoryBlockSplitListPlan> blockPlan_;
     std::optional<PreprocessorSplitListPlan> preprocessorPlan_;
 
@@ -443,6 +452,9 @@ struct FormatListContinuation::Impl {
                 return std::nullopt;
             }
             if (IsListComma(token, context->list)) {
+                if (UsesLeadingSeparators(context->list)) {
+                    return FormatListContinuationBreak{true, context->itemIndent};
+                }
                 return FormatListContinuationBreak{
                     false,
                     IsForcedLeadingPreprocessorListComma(token) ? std::nullopt : std::optional(context->itemIndent),
@@ -458,7 +470,7 @@ struct FormatListContinuation::Impl {
                 return std::nullopt;
             }
             if (IsListComma(token, context->list)) {
-                return FormatListContinuationBreak{false, context->itemIndent};
+                return FormatListContinuationBreak{UsesLeadingSeparators(context->list), context->itemIndent};
             }
             if (token.kind == PrintTokenKind::Known && context->closeToken == token.node) {
                 const int indent = context->closeIndent;
@@ -476,7 +488,8 @@ struct FormatListContinuation::Impl {
     }
 };
 
-FormatListContinuation::FormatListContinuation(FormatLayoutTree& tree) : impl_(std::make_unique<Impl>(tree)) {}
+FormatListContinuation::FormatListContinuation(FormatLayoutTree& tree, const FormatterConfig* config) :
+    impl_(std::make_unique<Impl>(tree, config)) {}
 FormatListContinuation::~FormatListContinuation() = default;
 const FormatLayoutRegionContext* FormatListContinuation::PlanBlock(size_t index) { return impl_->PlanBlock(index); }
 std::optional<int> FormatListContinuation::ResolveBlock() { return impl_->ResolveBlock(); }
@@ -508,6 +521,10 @@ std::optional<int> FormatListContinuation::AfterBlock(const PrintToken& token, c
 
 void FormatListContinuation::RecordSelection(const SyntaxNode* open, int itemIndent, int closeIndent) {
     impl_->selections_.insert_or_assign(open->parent, Impl::Selection{itemIndent, closeIndent});
+}
+
+bool FormatListContinuation::UsesLeadingSeparators(const SyntaxNode* list) const {
+    return impl_->UsesLeadingSeparators(list);
 }
 
 std::optional<int> FormatListContinuation::SelectedItemIndent(const SyntaxNode* list) const {

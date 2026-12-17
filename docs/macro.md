@@ -69,7 +69,7 @@ struct View {
 
 ### StatementArgumentMacros
 
-`StatementArgumentMacros` lets the first argument contain statements and declarations, allowing the last one to omit its semicolon. Remaining arguments use the shared call-argument grammar. Use it for assertion-style macros when a declaration fails to parse or is mistaken for an expression; ordinary expression arguments do not need it.
+`StatementArgumentMacros` lets the first argument contain statements and declarations, allowing the last one to omit its semicolon. When braces in that argument could denote either a statement block or an initializer, they are parsed as a statement block. Remaining arguments use the shared call-argument grammar. Use it for assertion-style macros when a declaration fails to parse or is mistaken for an expression; ordinary expression arguments do not need it.
 
 The first argument may be a declaration that also parses as a chained call. In `ASSERT_NO_THROW` below, `Result (function)(Argument)` declares a function returning `Result`; without this category, it formats as a chained call with no space after `Result`.
 

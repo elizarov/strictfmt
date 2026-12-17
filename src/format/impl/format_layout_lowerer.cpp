@@ -326,14 +326,21 @@ private:
             return;
         }
 
+        const bool continued = node.children[0]->token.contextOnly;
+        const int itemIndent = baseIndent + (continued ? 0 : 1);
+        if (node.prefixListLeadingSeparators && !continued) {
+            BreakListLine(itemIndent, false);
+        }
         LowerBreakNode(*node.children[0], solution, baseIndent);
         if (FormatBreakHasLeadingTrailingComment(node)) {
             WriteBreakToken(node.leadingTrailingComment);
         }
-        BreakListLine(baseIndent + 1, HasBlankLineBeforeItem(node, 0));
+        if (!node.prefixListLeadingSeparators || FormatBreakHasLeadingTrailingComment(node)) {
+            BreakListLine(itemIndent, HasBlankLineBeforeItem(node, 0));
+        }
         for (size_t index = 0; index < node.items.size(); ++index) {
             const FormatBreakListItem& item = node.items[index];
-            LowerBreakNode(*item.node, solution, baseIndent + 1);
+            LowerBreakNode(*item.node, solution, itemIndent);
             if (
                 FormatBreakTokenKind(item.separator) == PrintTokenKind::Known && !CommaWasRemoved(solution, node, index)
             ) {
@@ -343,7 +350,7 @@ private:
                 WriteBreakToken(item.trailingComment);
             }
             if (choice != FormatBreakChoice::SplitPacked && index + 1 < node.items.size()) {
-                BreakListLine(baseIndent + 1, HasBlankLineBeforeItem(node, index + 1));
+                BreakListLine(itemIndent, HasBlankLineBeforeItem(node, index + 1));
             }
         }
     }
@@ -651,7 +658,7 @@ private:
             ChoiceFor(solution, node.id) == FormatBreakChoice::Split
         ) {
             const FormatBreakToken& prefix = node.children.front()->token;
-            if (prefix.token != nullptr && prefix.token->node != nullptr) {
+            if (prefix.token != nullptr && prefix.token->node != nullptr && !prefix.contextOnly) {
                 const int baseIndent = solution.indentLevels[static_cast<size_t>(node.id)];
                 tree_.Lists().RecordSelection(prefix.token->node, baseIndent + 1, 0);
             }

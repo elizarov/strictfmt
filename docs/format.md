@@ -79,8 +79,8 @@ Mandatory line breaks are structural boundaries. The break is always taken befor
 
 - Break between complete statements and declarations, except in eligible compact bodies described under [Declaration And Control Headers](#declaration-and-control-headers).
 - Normally put block-opening braces at the end of the introducing line, then break. Move intervening inline or trailing header comments after the opening brace, preserving comment order.
-- For a non-empty block, if a multiline header ends at body indentation, put `{` on its own line at the block owner's indentation.
-- Keep an empty code block as `{}` without a body break.
+- For an expanded block, if a multiline header ends at body indentation, put `{` on its own line at the block owner's indentation.
+- Empty code blocks use the compact `{}` form unless disabled by [`CompactFunctionBodies`](config.md#cpp-format).
 - Apply the closing-brace attachment rules under [Declaration And Control Headers](#declaration-and-control-headers).
 - Break around preprocessor directives and apply the structured macro breaks and continuation lines specified in [macro.md](macro.md).
 - Apply the mandatory separators specified under [Declaration Groups](#declaration-groups).
@@ -571,10 +571,9 @@ concept Sized = requires(T value) {
 
 ### Colon-prefixed lists
 
-Comma-separated lists introduced by `:`, such as constructor initializers and base classes, use compact, packed split, or one-item-per-line layout.
+By default, comma-separated lists introduced by `:`, such as constructor initializers and base classes, use compact, packed split, or one-item-per-line layout according to width.
 
-Both split forms indent items one level. Keep `:` attached to the preceding syntax. A comment between the preceding
-syntax and `:` moves after the attached colon and before the first item.
+Both split forms indent items one level, breaking after `:` and `,`. Keep `:` attached to the preceding syntax; a comment between them moves after the colon and before the first item.
 
 <!-- .cpp-format
 ColumnLimit: 48
@@ -591,9 +590,31 @@ OnePerLine::OnePerLine() :
     thirdLongValue_(3) {}
 ```
 
+### Forced comma-first colon lists (configurable)
+
+Setting [`ColonListStyle: ForceBeforeComma`](config.md#cpp-format) forces a break before every comma in base-class and constructor initializer lists. Multi-item lists also break before `:`; for a single item, that break remains optional according to width. Indent split lists one level and keep header comments before the list.
+
+<!-- .cpp-format
+ColonListStyle: ForceBeforeComma
+-->
+```cpp
+struct Single : Base {};
+
+struct Derived
+    : FirstBase
+    , SecondBase {};
+
+Derived::Derived()
+    : First_(1)
+    , Second_(2)
+{
+    Initialize();
+}
+```
+
 ### Control flow
 
-Outside [macro definitions](macro.md#macro-definitions), brace every [control-statement](glossary.md#control-statement) body and collapse an `else` containing only an `if` into `else if`. An empty body ends its line before a following attachment keyword.
+Outside [macro definitions](macro.md#macro-definitions), brace every [control-statement](glossary.md#control-statement) body and collapse an `else` containing only an `if` into `else if`. A compact empty body ends its line before a following attachment keyword.
 
 When adding braces, keep `likely` and `unlikely` attributes on the new block; other attributes remain on their original statement.
 

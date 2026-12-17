@@ -109,6 +109,13 @@ function sharedSymbolNames(rule) {
   return new Set(rule.members.filter(member => member.type === 'SYMBOL').map(member => member.name));
 }
 
+function compoundStatementTail($, blockItem = $._block_item) {
+  return seq(
+    repeat(blockItem),
+    choice('}', $.preproc_if_in_block_close, alias($._case_block_end, $.case_statement)),
+  );
+}
+
 function statementBlocks($) {
   return choice(
     $.compound_statement, $.switch_statement, $.try_statement,
@@ -767,6 +774,7 @@ module.exports = grammar(C, {
     [$.expression],
     [$.enumerator_list, $.expression],
     [$.expression, $._initializer_list_content],
+    [$._compound_statement_tail, $.macro_statement_argument_block],
     [$.macro_expansion, $._callable_template_callee],
     [$.call_expression, $.macro_expansion],
     [$.operator_cast_field_identifier, $._scope_name],
@@ -2492,10 +2500,7 @@ module.exports = grammar(C, {
 
     ...selectedStatementPrefix('compound', _ => '{'),
 
-    _compound_statement_tail: $ => prec(-1, seq(
-      repeat($._block_item),
-      choice('}', $.preproc_if_in_block_close, alias($._case_block_end, $.case_statement)),
-    )),
+    _compound_statement_tail: $ => prec(-1, compoundStatementTail($)),
 
     ...preprocIf('_in_block_close', $ => $._block_close_branch, 0, PREPROC_ALL_BRANCH_FORMS | PREPROC_SHARED_OPENER, false),
 
@@ -4530,7 +4535,18 @@ module.exports = grammar(C, {
       $.macro_return_argument,
     ),
 
+    // A configured statement argument prefers a block, including nested blocks,
+    // over an ambiguous initializer. Ordinary call arguments retain their grammar.
+    macro_statement_argument_block: $ => prec(1, seq(
+      '{',
+      compoundStatementTail($, choice(
+        $._block_item,
+        alias($.macro_statement_argument_block, $.compound_statement),
+      )),
+    )),
+
     macro_single_statement_argument: $ => prec.dynamic(1, choice(
+      alias($.macro_statement_argument_block, $.compound_statement),
       $._statement_block,
       $.macro_unterminated_control_statement,
       $.macro_empty_statement_argument,

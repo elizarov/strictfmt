@@ -1131,11 +1131,16 @@ void NormalizeSyntaxNode(FormatModel& model, SyntaxNode& node) {
     NormalizeControlBodies(model, node);
     NormalizeEmptyCompoundBlock(node);
     NormalizeCommentedNullStatements(node);
-    NormalizeColonPrefixedListComments(node);
     NormalizeTemplateConstraintComments(node);
     NormalizeBlockHeaderComments(node);
     NormalizeLeadingStreamComments(node);
     NormalizeAttachedTrailingBlockComment(node);
     MarkSingleLineTrailingComma(node);
     NormalizeMacroReplacementComments(node);
+}
+
+void NormalizeColonPrefixedListComments(FormatModel& model) {
+    for (SyntaxNode& node : model.nodes) {
+        NormalizeColonPrefixedListComments(node);
+    }
 }

@@ -42,6 +42,11 @@ bool SaveMacroConfigurationSuggestions(
     std::string& error
 );
 
+enum class ColonListStyle {
+    Default,
+    ForceBeforeComma,
+};
+
 struct FormatterConfig {
     LintConfig lint;
     int columnLimit = 120;
@@ -49,6 +54,7 @@ struct FormatterConfig {
     int tabWidth = 4;
     int spacesBeforeTrailingComments = 2;
     bool compactFunctionBodies = true;
+    ColonListStyle colonListStyle = ColonListStyle::Default;
     std::string mainIncludeRegex = "(Test)?$";
     bool mainIncludeQuote = true;
     std::vector<std::string> expressionContinuationMacros;

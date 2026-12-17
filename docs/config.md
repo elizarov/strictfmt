@@ -23,7 +23,8 @@ Supported top-level keys:
 - `IndentWidth`: integer spaces per indentation level. The default is `4`.
 - `TabWidth`: integer tab display width. The default is `4`.
 - `SpacesBeforeTrailingComments`: positive integer minimum spaces before trailing `//` comments. The default is `2`; use `1` for a single space. Comment alignment may add further padding.
-- `CompactFunctionBodies`: boolean allowing eligible non-empty bodies on one line, including functions, lambdas, and statement argument blocks. The default is `true`; `false` puts their contents on separate lines. Empty bodies remain compact.
+- `CompactFunctionBodies`: boolean allowing eligible code bodies on one line. The default is `true`; `false` always breaks after a body's opening `{`, including empty bodies.
+- `ColonListStyle`: base-class and constructor initializer list style. `Default` (the default) breaks after `:` and `,` according to width; [`ForceBeforeComma`](format.md#forced-comma-first-colon-lists-configurable) forces breaks before commas, with an optional break before the colon for a single item.
 - `IncludeCategories`: optional ordered list of include groups. Each entry requires `Regex`, and may set `Priority`; priorities sort ascending and default to list order. Regexes match the normalized include target with delimiters, such as `'<vector>'` or `'"util/path.h"'`.
 - `MainIncludeChar`: `Quote` (the default) considers quoted includes for main-header detection; `AngleBracket` considers angle-bracket includes.
 - `IncludeIsMainRegex`: allowed suffix regex for [main-header detection](#main-header-detection). The default is `(Test)?$`.

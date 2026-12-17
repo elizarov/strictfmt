@@ -8,4 +8,4 @@
 
 ParseResult ValidateParseTree(TSNode root, std::string_view source);
 
-FormatModel BuildFormatModel(TSNode root, std::unique_ptr<std::string> sourceText);
+FormatModel BuildFormatModel(TSNode root, std::unique_ptr<std::string> sourceText, const FormatterConfig& config);

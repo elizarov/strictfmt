@@ -362,7 +362,7 @@ private:
             return false;
         }
         const PrintToken* next = index + 1 < activeTokens_->size() ? &(*activeTokens_)[index + 1] : nullptr;
-        return
+        return !config_.compactFunctionBodies ||
             !(next != nullptr && next->kind == PrintTokenKind::Known && next->syntaxKind == SyntaxNodeKind::RightBrace);
     }
 
@@ -620,6 +620,14 @@ private:
         bool hasTemplateDeclaredEntity = false;
         const int availableWidth = config_.columnLimit - CurrentColumn();
         for (const PrintToken& token : pendingTokens_) {
+            if (
+                config_.colonListStyle == ColonListStyle::ForceBeforeComma &&
+                token.node != nullptr &&
+                token.node->parent != nullptr &&
+                SyntaxNodeHasClass(*token.node->parent, SyntaxNodeClass::PrefixList)
+            ) {
+                return false;
+            }
             if (NeedsBuilderLayout(token)) {
                 return false;
             }
@@ -717,8 +725,21 @@ private:
             });
             if (first != pendingTokens_.end()) {
                 std::optional<int> continuationIndent = layoutTree_->Chains().ContinuationIndent(*first);
+                const SyntaxNode* prefixList =
+                    first->node == nullptr ? nullptr : ParentOutsideConditionalPreprocessor(*first->node);
+                const bool leadingPrefix = layoutTree_->Lists().UsesLeadingSeparators(prefixList);
+                if (leadingPrefix && first->syntaxKind == SyntaxNodeKind::Colon) {
+                    const int itemIndent =
+                        layoutTree_->Lists().SelectedItemIndent(prefixList).value_or(indentLevel_ + 1);
+                    continuationIndent.reset();
+                    context.leadingSeparator = FormatLayoutLeadingSeparator{first->node, itemIndent};
+                    output_.SetPendingIndent(itemIndent - 1);
+                }
                 if (first->syntaxKind == SyntaxNodeKind::Comma) {
                     std::optional<int> listIndent = layoutTree_->Lists().PreprocessorIndent(*first);
+                    if (leadingPrefix) {
+                        listIndent = layoutTree_->Lists().SelectedItemIndent(prefixList).value_or(indentLevel_ + 1);
+                    }
                     if (!listIndent && ImmediatePreprocessorListParent(*first) != nullptr) {
                         listIndent = output_.State().pendingIndentLevel.value_or(indentLevel_ + 1);
                     }
@@ -983,6 +1004,10 @@ private:
             ImmediatePreprocessorListParent(token) == nullptr
         ) {
             return false;
+        }
+        const SyntaxNode* list = ImmediatePreprocessorListParent(token);
+        if (layoutTree_->Lists().UsesLeadingSeparators(list)) {
+            return TryPrintListBoundary(token, FormatListContinuationKind::Preprocessor);
         }
         if (!HasBufferedCodeText()) {
             BufferToken(token);
@@ -1918,7 +1943,7 @@ private:
         if (role == BraceRole::CaseBlock && output_.State().lineHasText) {
             Space();
         }
-        if (isEmptyBracePair) {
+        if (isEmptyBracePair && (config_.compactFunctionBodies || role == BraceRole::Compact)) {
             PrintToken compact = token;
             compact.kind = PrintTokenKind::Text;
             compact.syntaxKind = SyntaxNodeKind::Unknown;

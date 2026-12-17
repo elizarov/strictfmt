@@ -4,6 +4,7 @@
 #include <optional>
 #include <span>
 
+struct FormatterConfig;
 struct PrintToken;
 class FormatLayoutTree;
 struct FormatLayoutRegionContext;
@@ -25,11 +26,12 @@ struct FormatListContinuationBreak {
 // syntax outlive the tree; each plan view lasts until the next plan of its kind.
 class FormatListContinuation {
 public:
-    explicit FormatListContinuation(FormatLayoutTree& tree);
+    explicit FormatListContinuation(FormatLayoutTree& tree, const FormatterConfig* config = nullptr);
     ~FormatListContinuation();
 
     const FormatLayoutRegionContext* PlanBlock(size_t index);
     void RecordSelection(const SyntaxNode* open, int itemIndent, int closeIndent);
+    bool UsesLeadingSeparators(const SyntaxNode* list) const;
     std::optional<int> SelectedItemIndent(const SyntaxNode* list) const;
     std::optional<int> ResolveBlock();
     const FormatLayoutRegionContext*

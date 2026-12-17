@@ -38782,12 +38782,82 @@
         }
       ]
     },
+    "macro_statement_argument_block": {
+      "type": "PREC",
+      "value": 1,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "STRING",
+            "value": "{"
+          },
+          {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_block_item"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "macro_statement_argument_block"
+                      },
+                      "named": true,
+                      "value": "compound_statement"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "STRING",
+                    "value": "}"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "preproc_if_in_block_close"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_case_block_end"
+                    },
+                    "named": true,
+                    "value": "case_statement"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
     "macro_single_statement_argument": {
       "type": "PREC_DYNAMIC",
       "value": 1,
       "content": {
         "type": "CHOICE",
         "members": [
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "macro_statement_argument_block"
+            },
+            "named": true,
+            "value": "compound_statement"
+          },
           {
             "type": "SYMBOL",
             "name": "_statement_block"
@@ -47218,6 +47288,10 @@
     [
       "expression",
       "_initializer_list_content"
+    ],
+    [
+      "_compound_statement_tail",
+      "macro_statement_argument_block"
     ],
     [
       "macro_expansion",

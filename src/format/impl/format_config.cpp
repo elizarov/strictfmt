@@ -58,6 +58,7 @@ struct FormatterConfigPatch {
     std::optional<int> tabWidth;
     std::optional<int> spacesBeforeTrailingComments;
     std::optional<bool> compactFunctionBodies;
+    std::optional<ColonListStyle> colonListStyle;
     std::optional<std::string> mainIncludeRegex;
     std::optional<bool> mainIncludeQuote;
     std::array<std::optional<MacroCategoryEntries>, MACRO_CATEGORY_CONFIGS.size()> macroCategories;
@@ -532,6 +533,15 @@ FormatterConfigPatch ParseFormatterConfigPatch(std::string_view text) {
                 throw std::runtime_error("CompactFunctionBodies must be true or false");
             }
             patch.compactFunctionBodies = boolean == "true";
+        } else if (key == "ColonListStyle") {
+            const std::string style = UnquoteScalar(value);
+            if (style == "Default") {
+                patch.colonListStyle = ColonListStyle::Default;
+            } else if (style == "ForceBeforeComma") {
+                patch.colonListStyle = ColonListStyle::ForceBeforeComma;
+            } else {
+                throw std::runtime_error("ColonListStyle must be Default or ForceBeforeComma");
+            }
         } else if (key == "MainIncludeChar") {
             patch.mainIncludeQuote = UnquoteScalar(value) == "Quote";
         } else if (key == "IncludeIsMainRegex") {
@@ -582,6 +592,9 @@ FormatterConfig ApplyConfigPatch(FormatterConfig config, FormatterConfigPatch pa
     }
     if (patch.compactFunctionBodies.has_value()) {
         config.compactFunctionBodies = *patch.compactFunctionBodies;
+    }
+    if (patch.colonListStyle.has_value()) {
+        config.colonListStyle = *patch.colonListStyle;
     }
     if (patch.mainIncludeRegex.has_value()) {
         config.mainIncludeRegex = std::move(*patch.mainIncludeRegex);

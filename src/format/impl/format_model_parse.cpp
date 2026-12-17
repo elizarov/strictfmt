@@ -163,7 +163,7 @@ FormatModel ParseFormatModel(
         return model;
     };
     if (!lintOnly && lint == nullptr) {
-        return addSuggestions(BuildFormatModel(root, std::move(sourceText)));
+        return addSuggestions(BuildFormatModel(root, std::move(sourceText), config));
     }
     FormatModel model;
     model.parse = ValidateParseTree(root, *sourceText);
@@ -174,5 +174,5 @@ FormatModel ParseFormatModel(
         model.sourceText = std::move(sourceText);
         return addSuggestions(std::move(model));
     }
-    return addSuggestions(BuildFormatModel(root, std::move(sourceText)));
+    return addSuggestions(BuildFormatModel(root, std::move(sourceText), config));
 }

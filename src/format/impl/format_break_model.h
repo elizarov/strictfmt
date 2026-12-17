@@ -97,6 +97,8 @@ struct FormatBreakNodeData {
     FormatBreakDelimiterKind delimiterKind = FormatBreakDelimiterKind::None;
     FormatBreakChainKind chainKind = FormatBreakChainKind::AfterOperator;
     bool forceSplit = false;
+    bool prefixListLeadingSeparators : 1 = false;
+    bool prefixListRequiresBreak : 1 = false;
     bool hasIndependentBodyItems : 1 = false;
     bool blankLineBeforeClose : 1 = false;
     bool compactRequiresUnbrokenItems : 1 = false;

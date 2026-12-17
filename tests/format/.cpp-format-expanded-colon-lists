@@ -1,0 +1,3 @@
+CompactFunctionBodies: false
+ColonListStyle: ForceBeforeComma
+ColumnLimit: 40

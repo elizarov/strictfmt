@@ -1907,6 +1907,9 @@ private:
     NodeResults
         SolvePrefixListCompactAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
     {
+        if (node.prefixListRequiresBreak) {
+            return {};
+        }
         NodeResult
             result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
         AddChoice(result, node.id, FormatBreakChoice::Compact, indentLevel);
@@ -1940,9 +1943,21 @@ private:
         NodeResult
             result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
         AddChoice(result, node.id, FormatBreakChoice::SplitPacked, indentLevel);
+        const bool continued = node.children.front()->token.contextOnly;
+        const int itemIndent = indentLevel + (continued ? 0 : 1);
+        if (node.prefixListLeadingSeparators && !continued) {
+            AppendBreak(result, itemIndent, node.breakCost);
+        }
         AppendToken(result, node.children.front()->token);
-        AppendBreak(result, indentLevel + 1, node.breakCost);
-        NodeResult body{.valid = true, .endColumn = result.endColumn, .endIndentLevel = result.endIndentLevel};
+        if (!node.prefixListLeadingSeparators) {
+            AppendBreak(result, itemIndent, node.breakCost);
+        }
+        NodeResult body{
+            .valid = true,
+            .endColumn = result.endColumn,
+            .endIndentLevel = result.endIndentLevel,
+            .endLineHasText = result.endLineHasText,
+        };
         if (!AppendCompactListItems(node, body, true)) {
             return {};
         }
@@ -1956,17 +1971,24 @@ private:
         NodeResult
             result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
         AddChoice(result, node.id, FormatBreakChoice::Split, indentLevel);
+        const bool continued = node.children[0]->token.contextOnly;
+        const int itemIndent = indentLevel + (continued ? 0 : 1);
+        if (node.prefixListLeadingSeparators && !continued) {
+            AppendBreak(result, itemIndent, node.breakCost);
+        }
         AppendToken(result, node.children[0]->token);
         if (FormatBreakHasLeadingTrailingComment(node)) {
             AppendToken(result, node.leadingTrailingComment);
         }
-        AppendListBreakAfterOptionalComment(
-            result,
-            indentLevel + 1,
-            node.breakCost,
-            HasBlankLineBeforeItem(node, 0),
-            FormatBreakHasLeadingTrailingComment(node)
-        );
+        if (!node.prefixListLeadingSeparators || FormatBreakHasLeadingTrailingComment(node)) {
+            AppendListBreakAfterOptionalComment(
+                result,
+                itemIndent,
+                node.breakCost,
+                HasBlankLineBeforeItem(node, 0),
+                FormatBreakHasLeadingTrailingComment(node)
+            );
+        }
         NodeResults current{result};
         for (size_t index = 0; index < node.items.size(); ++index) {
             const FormatBreakListItem& listItem = node.items[index];
@@ -1980,7 +2002,7 @@ private:
                     if (index + 1 < node.items.size()) {
                         AppendListBreakAfterOptionalComment(
                             candidate,
-                            indentLevel + 1,
+                            itemIndent,
                             node.breakCost,
                             HasBlankLineBeforeItem(node, index + 1),
                             FormatBreakHasTrailingComment(node, index)

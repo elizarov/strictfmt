@@ -32,7 +32,7 @@ public:
             model_.root = New();
         }
         if (context_.leadingSeparator || context_.chainPlacements != nullptr) {
-            ApplyChainContinuation(*model_.root);
+            ApplyContinuationConstraints(*model_.root);
         }
         return std::move(model_);
     }
@@ -51,7 +51,18 @@ private:
         return layout && layout->requiredBreak;
     }
 
-    void ApplyChainContinuation(FormatBreakNode& node) {
+    void ApplyContinuationConstraints(FormatBreakNode& node) {
+        if (
+            context_.leadingSeparator &&
+            node.kind == FormatBreakNodeKind::PrefixList &&
+            node.prefixListLeadingSeparators &&
+            !node.children.empty()
+        ) {
+            const FormatBreakToken& prefix = node.children.front()->token;
+            if (!prefix.contextOnly && FormatBreakTokenValue(prefix).node == context_.leadingSeparator->token) {
+                node.prefixListRequiresBreak = true;
+            }
+        }
         if (
             context_.leadingSeparator &&
             node.kind == FormatBreakNodeKind::Chain &&
@@ -123,17 +134,17 @@ private:
         }
         for (FormatBreakNode* child : node.children) {
             if (child != nullptr) {
-                ApplyChainContinuation(*child);
+                ApplyContinuationConstraints(*child);
             }
         }
         for (FormatBreakListItem& item : node.items) {
             if (item.node != nullptr) {
-                ApplyChainContinuation(*item.node);
+                ApplyContinuationConstraints(*item.node);
             }
         }
         for (FormatBreakNode* operand : node.operands) {
             if (operand != nullptr) {
-                ApplyChainContinuation(*operand);
+                ApplyContinuationConstraints(*operand);
             }
         }
     }
@@ -372,6 +383,11 @@ private:
                         closeSelected = true;
                     }
                 }
+            }
+            if (child == nullptr && index == 0 && source.prefixListLeadingSeparators) {
+                child = Copy(*source.children[index]);
+                child->token.contextOnly = true;
+                openSelected = true;
             }
             delimiters[index] = child;
         }

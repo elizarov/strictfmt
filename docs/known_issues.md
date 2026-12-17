@@ -116,7 +116,7 @@ enum Kind {
 
 ## Empty branch attachment (EMPTY_BRANCH_ATTACHMENT)
 
-Current behavior: An empty control-flow body stays as `{}`, with a following `else` or `catch` on a separate line.
+Current default behavior: An empty control-flow body stays as `{}`, with a following `else` or `catch` on a separate line.
 
 Open question: Allow an empty body to expand when needed to keep a following `else` or `catch` attached?
 

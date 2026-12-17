@@ -1595,7 +1595,8 @@ private:
     {
         auto result = MakeNode(FormatBreakNodeKind::BodyHeader, depth);
         result->bodySyntax = &bodyNode;
-        result->bodyHeaderDetachBodyAfterExpandedHeader = !IsEmptyCompoundBlock(bodyNode);
+        result->bodyHeaderDetachBodyAfterExpandedHeader =
+            (config_ != nullptr && !config_->compactFunctionBodies) || !IsEmptyCompoundBlock(bodyNode);
         result->children = StoreNodePointers({header, body});
         return result;
     }
@@ -3132,7 +3133,50 @@ private:
             return nullptr;
         }
 
-        return BuildCommaList(node, depth, *prefixIndex + 1, BuildToken(*prefix, depth + 1));
+        const bool leadingSeparators =
+            config_ != nullptr && config_->colonListStyle == ColonListStyle::ForceBeforeComma;
+        if (leadingSeparators) {
+            FormatBreakToken previous = *prefix;
+            for (const SyntaxNode* child : node.children) {
+                if (child == nullptr || IsSyntaxTriviaNode(child)) {
+                    continue;
+                }
+                const auto token = TokenForNode(*child);
+                if (token && FormatBreakTokenSyntaxKind(*token) == SyntaxNodeKind::Comma) {
+                    previous = *token;
+                } else if (
+                    child->kind != SyntaxNodeKind::Colon &&
+                    previous.token != nullptr &&
+                    SetFirstSelectedTokenSpace(*child, FormatBreakTokenValue(previous))
+                ) {
+                    previous = {};
+                }
+            }
+        }
+        auto* list = BuildCommaList(node, depth, *prefixIndex + 1, BuildToken(*prefix, depth + 1));
+        if (list != nullptr && leadingSeparators) {
+            list->prefixListLeadingSeparators = true;
+            FormatBreakToken separator;
+            FormatBreakListItem* separatorItem = nullptr;
+            for (auto& item : list->items) {
+                if (separator.token != nullptr && !StartsWithStandaloneComment(item.node)) {
+                    auto* value = MakeNode(FormatBreakNodeKind::Sequence, depth + 1);
+                    value->children = StoreNodePointers({BuildToken(separator, depth + 2), item.node});
+                    item.node = value;
+                    separator = {};
+                }
+                if (item.separator.token != nullptr) {
+                    list->forceSplit = true;
+                    separator = item.separator;
+                    separatorItem = &item;
+                    item.separator = {};
+                }
+            }
+            if (separator.token != nullptr) {
+                separatorItem->separator = separator;
+            }
+        }
+        return list;
     }
 
     FormatBreakNode* BuildCommaList(const SyntaxNode& node, int depth, size_t begin, FormatBreakNode* prefix) {

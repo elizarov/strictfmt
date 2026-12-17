@@ -618,7 +618,7 @@ ParseResult ValidateParseTree(TSNode root, std::string_view source) {
     return {.ok = true, .error = {}};
 }
 
-FormatModel BuildFormatModel(TSNode root, std::unique_ptr<std::string> sourceText) {
+FormatModel BuildFormatModel(TSNode root, std::unique_ptr<std::string> sourceText, const FormatterConfig& config) {
     FormatModel model;
     model.sourceText = std::move(sourceText);
     if (!model.sourceText) {
@@ -632,6 +632,9 @@ FormatModel BuildFormatModel(TSNode root, std::unique_ptr<std::string> sourceTex
     model.parse = ValidateParseTree(root, source);
 
     model.root = BuildNode(model, root, source, nullptr, GetTsNodeSyntax(root));
+    if (config.colonListStyle == ColonListStyle::Default) {
+        NormalizeColonPrefixedListComments(model);
+    }
     GroupOpeningIncludeRuns(model, *model.root);
     return model;
 }

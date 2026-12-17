@@ -44,7 +44,7 @@ FormatLayoutTree::FormatLayoutTree(
         }
     }
     structuralIndents_.resize(owners_.size());
-    lists_ = std::make_unique<FormatListContinuation>(*this);
+    lists_ = std::make_unique<FormatListContinuation>(*this, config);
     chains_ = std::make_unique<FormatChainContinuation>(*this);
 }
 
