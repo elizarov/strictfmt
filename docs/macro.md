@@ -11,7 +11,7 @@ A macro's syntactic role cannot always be inferred without expansion, so arbitra
 - [ItemSuffixMacros](#itemsuffixmacros): a suffix attached to a complete declaration or statement, as in `void Save() { Write(); } REQUIRE_SEMICOLON`.
 - [ItemMacros](#itemmacros): separate declarations, statements, or list fragments, as in `BEGIN_NAMESPACE`.
 - [MethodDeclarationMacros](#methoddeclarationmacros): method-signature arguments, as in `MOCK_METHOD(void, Save, (T* value))`.
-- [IfHeaderMacros](#ifheadermacros): an `if` header supplied by a macro, as in `IF_READY(condition) Work();`.
+- [IfHeaderMacros](#ifheadermacros): an `if` header supplied by a macro, as in `IF_READY (condition) Work();`.
 - [StatementPrefixMacros](#statementprefixmacros): a prefix attached to the next statement, as in `DISCARD_RESULT message.Parse();`.
 - [ExpressionPrefixMacros](#expressionprefixmacros): a fragment attached to the following expression, as in `RAISE Error()` or `FIELDS(CHECK) true`.
 - [ExpressionContinuationMacros](#expressioncontinuationmacros): a fragment attached to the preceding expression, as in `Register() OPTIONS`.
@@ -230,7 +230,7 @@ MacroCategories:
 ```cpp
 void Run(bool outer, bool ready) {
     if (outer) {
-        IF_READY(ready) {
+        IF_READY (ready) {
             Work();
         } else {
             Fallback();

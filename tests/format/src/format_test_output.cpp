@@ -9567,24 +9567,24 @@ void FollowingDirectiveStatement() {
 
 void IfHeaderMacroConditions(bool outer, bool ready, bool nested) {
     if (outer) {
-        FORMAT_IF_HEADER_IF(ready) {
+        FORMAT_IF_HEADER_IF (ready) {
             Run();
         } else {
             Fail();
         }
     }
-    FORMAT_IF_HEADER_IF(ready) {
+    FORMAT_IF_HEADER_IF (ready) {
         Run();
     } else {
         Fail();
     }
-    FORMAT_IF_HEADER_IF(ready) {
+    FORMAT_IF_HEADER_IF (ready) {
         Run();
     } else {
         Fail();
     }
     if (outer) {
-        FORMAT_IF_HEADER_IF(ready) {
+        FORMAT_IF_HEADER_IF (ready) {
             Run();
         } else {
             Fail();
@@ -9594,12 +9594,12 @@ void IfHeaderMacroConditions(bool outer, bool ready, bool nested) {
     }
     if (outer) {
         Other();
-    } else FORMAT_IF_HEADER_IF(ready) {
+    } else FORMAT_IF_HEADER_IF (ready) {
         Run();
     } else {
         Fail();
     }
-    FORMAT_IF_HEADER_IF(ready) {
+    FORMAT_IF_HEADER_IF (ready) {
         if (nested) {
             Run();
         } else {
@@ -9608,15 +9608,15 @@ void IfHeaderMacroConditions(bool outer, bool ready, bool nested) {
     } else {
         Fail();
     }
-    FORMAT_IF_HEADER_IF(outer) {
-        FORMAT_IF_HEADER_IF(ready) {
+    FORMAT_IF_HEADER_IF (outer) {
+        FORMAT_IF_HEADER_IF (ready) {
             Run();
         } else {
             Fail();
         }
     }
-    FORMAT_IF_HEADER_IF(outer) {
-        FORMAT_IF_HEADER_IF(ready) {
+    FORMAT_IF_HEADER_IF (outer) {
+        FORMAT_IF_HEADER_IF (ready) {
             Run();
         } else {
             Fail();
@@ -9628,6 +9628,32 @@ void IfHeaderMacroConditions(bool outer, bool ready, bool nested) {
         Run();
     } else {
         Fail();
+    }
+}
+
+void TCache::Put(TString key, TString value) {
+    with_lock (Lock_) {
+        Items_[key] = value;
+    }
+}
+
+void IfHeaderMacroArguments(bool ready) {
+    FORMAT_IF_HEADER_IF () {
+        Run();
+    }
+    FORMAT_IF_HEADER_IF (Check(ready), Mode(ready)) {
+        Run();
+    }
+    FORMAT_IF_HEADER_IF (/*guard*/ Check(ready)) {
+        Run();
+    }
+#if FIRST
+    FORMAT_IF_HEADER_IF (Check(ready))
+#else
+    FORMAT_IF_HEADER_IF (CheckFallback(ready))
+#endif
+    {
+        Run();
     }
 }
 

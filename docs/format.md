@@ -4,8 +4,8 @@ This document specifies the source layout produced by `strictfmt`. Wrapping exam
 
 ## Spacing Rules
 
-- Put one space between a control keyword and `(`, e.g. `if (`.
-- Put no space between the name and `(` in [call-like syntax](glossary.md#call-like-syntax), e.g. `Run(`.
+- Put one space between a control keyword or [IfHeaderMacros](macro.md#ifheadermacros) name and `(`, e.g. `if (`.
+- Put no space between the name and `(` in other [call-like syntax](glossary.md#call-like-syntax), e.g. `Run(`.
 - Put no padding inside compact [delimiter groups](glossary.md#delimiter-group), e.g. `call(value)`.
 - Put one space before a code-block `{`, e.g. `if (ok) {`.
 - Put spaces around trailing-return arrows, e.g. `[]() -> int`.

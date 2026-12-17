@@ -733,7 +733,7 @@ constexpr auto kSyntaxKindMappings = std::to_array<SyntaxKindMapping>({
     Tree(SyntaxNodeKind::Identifier, "namespace_macro_identifier"),
     Tree(SyntaxNodeKind::Identifier, "class_begin_macro_identifier"),
     Tree(SyntaxNodeKind::Identifier, "class_end_macro_identifier"),
-    Tree(SyntaxNodeKind::Identifier, "if_header_macro_identifier"),
+    Tree(SyntaxNodeKind::IfHeaderMacroIdentifier, "if_header_macro_identifier", Bit(SyntaxNodeClass::ControlKeyword)),
     Tree(SyntaxNodeKind::Identifier, "preprocessor_argument_macro_identifier"),
     Tree(SyntaxNodeKind::Identifier, "field_identifier"),
     Tree(SyntaxNodeKind::Identifier, "namespace_identifier"),
@@ -1512,6 +1512,8 @@ std::string_view SyntaxNodeKindName(SyntaxNodeKind kind) {
             return "NumberLiteral";
         case SyntaxNodeKind::Identifier:
             return "Identifier";
+        case SyntaxNodeKind::IfHeaderMacroIdentifier:
+            return "IfHeaderMacroIdentifier";
         case SyntaxNodeKind::PreprocessorDirectiveInclude:
             return "PreprocessorDirectiveInclude";
         case SyntaxNodeKind::PreprocessorDirectiveDefine:

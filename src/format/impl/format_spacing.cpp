@@ -749,7 +749,7 @@ bool FormatTokenNeedsSpace(const PrintToken* previous, const PrintToken& current
         ))) {
             return true;
         }
-        return previous->kind == PrintTokenKind::Known && previousHasClass(SyntaxNodeClass::ControlKeyword);
+        return PrintTokenSyntaxHasClass(*previous, SyntaxNodeClass::ControlKeyword);
     }
     if (cur == SyntaxNodeKind::LeftBracket) {
         if (current.parentKind == SyntaxNodeKind::SpliceSpecifier) {

@@ -152,6 +152,7 @@ enum class SyntaxNodeKind : std::uint16_t {
     CharacterLiteral,
     NumberLiteral,
     Identifier,
+    IfHeaderMacroIdentifier,
 
     // Preprocessor directive tokens.
     PreprocessorDirectiveInclude,

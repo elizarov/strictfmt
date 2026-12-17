@@ -5860,6 +5860,24 @@ FORMAT_IF_HEADER_IF(outer)FORMAT_IF_HEADER_IF(ready)Run();else Fail();else Other
 FORMAT_IF_HEADER_ALWAYS{Run();}else Fail();
 }
 
+void TCache::Put(TString key, TString value) {
+    with_lock (Lock_) {
+        Items_[key] = value;
+    }
+}
+
+void IfHeaderMacroArguments(bool ready){
+FORMAT_IF_HEADER_IF()Run();
+FORMAT_IF_HEADER_IF(Check(ready),Mode(ready))Run();
+FORMAT_IF_HEADER_IF(/*guard*/Check(ready))Run();
+#if FIRST
+FORMAT_IF_HEADER_IF(Check(ready))
+#else
+FORMAT_IF_HEADER_IF(CheckFallback(ready))
+#endif
+{Run();}
+}
+
 // Adjacent strings retain boundaries authored on the same physical line.
 const char* binaryGrouping = "03000000" "666f6f";
 const char* joinedLines = "first"

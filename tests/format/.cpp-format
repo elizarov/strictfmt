@@ -48,6 +48,7 @@ MacroCategories:
     - WINAPI
   IfHeaderMacros:
     - FORMAT_IF_HEADER_*
+    - with_lock
   StatementPrefixMacros:
     - FORMAT_STATEMENT_PREFIX_*
   ItemSuffixMacros:
