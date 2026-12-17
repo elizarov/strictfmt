@@ -486,7 +486,7 @@ void Paint();
 
 ## Declaration And Control Headers
 
-Functions, lambdas, and statement arguments share compact-body eligibility: one statement, with no comments, directives, or nested compound blocks. A sole macro invocation counts as one statement with or without a semicolon. Keep an eligible body compact when it fits, including explicit argument blocks; a function or lambda must fit together with its header.
+Functions, lambdas, and statement arguments share compact-body eligibility: one statement, with no comments, directives, or nested compound blocks. A sole macro invocation counts as one statement with or without a semicolon. Unless disabled by [`CompactFunctionBodies`](config.md#cpp-format), keep an eligible body compact when it fits, including explicit argument blocks; a function or lambda must fit together with its header.
 
 ```cpp
 int Next(int value) { return value + 1; }

@@ -133,6 +133,8 @@ GOLDEN_FIXTURES = (
      Path("src/format_macros_20_output.cpp"), TEST_ROOT / ".cpp-format-macros-20"),
     ("macros-22", Path("src/format_macros_22_input.cpp"),
      Path("src/format_macros_22_output.cpp"), TEST_ROOT / ".cpp-format-macros-22"),
+    ("expanded-functions", Path("src/format_expanded_functions_input.cpp"),
+     Path("src/format_expanded_functions_output.cpp"), TEST_ROOT / ".cpp-format-expanded-functions"),
     ("trailing-comments", Path("src/format_trailing_comments_input.cpp"),
      Path("src/format_trailing_comments_output.cpp"), TEST_ROOT / ".cpp-format-trailing-comments"),
     ("validation", Path("src/format_validation_input.cpp"),
@@ -1908,6 +1910,38 @@ class FormatCommandTests(unittest.TestCase):
             self.assertIn("parse failed", result.stderr)
             self.assertNotIn("tree-sitter", result.stderr)
             self.assertIn("failed formatting", result.stdout)
+
+    def test_compact_function_bodies_config_inherits_and_overrides(self) -> None:
+        TEST_TEMP_ROOT.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="format_function_bodies_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            nested = root / "nested"
+            nested.mkdir()
+            (root / ".cpp-format").write_text("CompactFunctionBodies: false\n", encoding="utf-8")
+            child_style = nested / ".cpp-format"
+            source = "int Value(){return 1;}\n"
+            for setting, expected in (
+                ("", "int Value() {\n    return 1;\n}\n"),
+                ("CompactFunctionBodies: true\n", "int Value() { return 1; }\n"),
+            ):
+                with self.subTest(setting=setting):
+                    child_style.write_text("Inherit: Parent\n" + setting, encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(child_style), cwd=root, input_text=source)
+                    self.assertEqual(0, result.returncode, msg=result.stderr)
+                    self.assertEqual(expected, result.stdout)
+
+    def test_compact_function_bodies_rejects_invalid_values(self) -> None:
+        TEST_TEMP_ROOT.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="format_function_bodies_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            style = root / ".cpp-format"
+            for value in ("", "0", "sometimes"):
+                with self.subTest(value=value):
+                    style.write_text(f"CompactFunctionBodies: {value}\n", encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(style), cwd=root, input_text="void Run();\n")
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertEqual("", result.stdout)
+                    self.assertIn("CompactFunctionBodies must be true or false", result.stderr)
 
     def test_trailing_comment_spacing_config_inherits_and_overrides(self) -> None:
         TEST_TEMP_ROOT.mkdir(exist_ok=True)

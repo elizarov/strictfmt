@@ -77,7 +77,10 @@ SyntaxNode::SyntaxNode(std::pmr::memory_resource* childResource) : children(chil
 
 FormatModel::FormatModel() : childStorage(std::make_unique<std::pmr::monotonic_buffer_resource>()) {}
 
-bool BodyAllowsCompactSingleStatementForm(const SyntaxNode& node) {
+bool BodyAllowsCompactSingleStatementForm(const SyntaxNode& node, bool compactFunctionBodies) {
+    if (!compactFunctionBodies) {
+        return false;
+    }
     const SyntaxNodeKind parentKind = node.parent == nullptr ? SyntaxNodeKind::Unknown : node.parent->kind;
     const bool callableOwner =
         parentKind == SyntaxNodeKind::FunctionDefinition || parentKind == SyntaxNodeKind::LambdaExpression;

@@ -57,6 +57,7 @@ struct FormatterConfigPatch {
     std::optional<int> indentWidth;
     std::optional<int> tabWidth;
     std::optional<int> spacesBeforeTrailingComments;
+    std::optional<bool> compactFunctionBodies;
     std::optional<std::string> mainIncludeRegex;
     std::optional<bool> mainIncludeQuote;
     std::array<std::optional<MacroCategoryEntries>, MACRO_CATEGORY_CONFIGS.size()> macroCategories;
@@ -525,6 +526,12 @@ FormatterConfigPatch ParseFormatterConfigPatch(std::string_view text) {
             if (*patch.spacesBeforeTrailingComments < 1) {
                 throw std::runtime_error("SpacesBeforeTrailingComments must be positive");
             }
+        } else if (key == "CompactFunctionBodies") {
+            const std::string boolean = UnquoteScalar(value);
+            if (boolean != "true" && boolean != "false") {
+                throw std::runtime_error("CompactFunctionBodies must be true or false");
+            }
+            patch.compactFunctionBodies = boolean == "true";
         } else if (key == "MainIncludeChar") {
             patch.mainIncludeQuote = UnquoteScalar(value) == "Quote";
         } else if (key == "IncludeIsMainRegex") {
@@ -572,6 +579,9 @@ FormatterConfig ApplyConfigPatch(FormatterConfig config, FormatterConfigPatch pa
     }
     if (patch.spacesBeforeTrailingComments.has_value()) {
         config.spacesBeforeTrailingComments = *patch.spacesBeforeTrailingComments;
+    }
+    if (patch.compactFunctionBodies.has_value()) {
+        config.compactFunctionBodies = *patch.compactFunctionBodies;
     }
     if (patch.mainIncludeRegex.has_value()) {
         config.mainIncludeRegex = std::move(*patch.mainIncludeRegex);

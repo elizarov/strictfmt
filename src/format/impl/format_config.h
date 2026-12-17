@@ -48,6 +48,7 @@ struct FormatterConfig {
     int indentWidth = 4;
     int tabWidth = 4;
     int spacesBeforeTrailingComments = 2;
+    bool compactFunctionBodies = true;
     std::string mainIncludeRegex = "(Test)?$";
     bool mainIncludeQuote = true;
     std::vector<std::string> expressionContinuationMacros;

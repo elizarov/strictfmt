@@ -30,6 +30,7 @@
 #include "format/impl/format_config.h"
 #include "format/impl/format_model_parse.h"
 #include "format/impl/format_print_token_builder.h"
+#include "format/impl/format_pretty_printer.h"
 
 namespace {
 
@@ -240,13 +241,27 @@ void TestResolvedLayoutIndentation() {
         "resolved anchors preserve macro suffix and comment alignment semantics");
 }
 
+void TestCompactBodyConfigurationChanges() {
+    FormatterConfig config;
+    const auto model = ParseFormatModel("int Value(){return 1;} auto callback=[]{return 1;};", config);
+    Check(model.parse.ok, "compact body configuration input parses");
+    for (bool compact : {true, false, true, false}) {
+        config.compactFunctionBodies = compact;
+        const std::string expected = compact ?
+            "int Value() { return 1; }\n\nauto callback = [] { return 1; };\n" :
+            "int Value() {\n    return 1;\n}\n\nauto callback = [] {\n    return 1;\n};\n";
+        Check(FormatModelText(config, model, "sample.cpp") == expected,
+            "reusing a syntax model respects changes to compact body configuration");
+    }
+}
+
 void TestIndependentLayoutLowering() {
     auto lower = [](std::string_view source, int structuralIndent, bool macroContinuation) {
         FormatterConfig config;
         config.columnLimit = 40;
         auto syntax = ParseFormatModel(source, config);
         Check(syntax.parse.ok, "independent lowering input parses");
-        const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+        const auto tokens = BuildPrintTokens(syntax, config);
         FormatLayoutTree tree(tokens);
         auto& region = tree.AddRegion(tokens, {});
         region.solution = SolveFormatBreaks(
@@ -509,7 +524,7 @@ void TestPersistentLayoutOwners() {
     FormatterConfig config;
     auto syntax = ParseFormatModel("int value = left + [] { // boundary\n work(); // inner\n return middle; }() + right;", config);
     Check(syntax.parse.ok, "persistent layout fixture parses");
-    const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+    const auto tokens = BuildPrintTokens(syntax, config);
     FormatLayoutTree tree(tokens, syntax.nodes);
     FormatLayoutTree sparse(tokens);
     for (const auto& node : syntax.nodes) {
@@ -592,7 +607,7 @@ void TestSparseLayoutProjection() {
     source += "Value;";
     auto syntax = ParseFormatModel(source, config);
     Check(syntax.parse.ok, "deep sparse projection fixture parses");
-    const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+    const auto tokens = BuildPrintTokens(syntax, config);
     FormatLayoutTree tree(tokens, syntax.nodes);
     const auto& complete = tree.CompleteModel(tree.SourceItem(tokens.front().node));
     for (const auto name : {"Name", "Value"}) {
@@ -615,7 +630,7 @@ void TestRegionOwnerContainment() {
     FormatterConfig config;
     auto syntax = ParseFormatModel("int first; int second;", config);
     Check(syntax.parse.ok, "owner-containment fixture parses");
-    const auto original = BuildPrintTokens(syntax, config.tabWidth);
+    const auto original = BuildPrintTokens(syntax, config);
     Check(original.size() == 6, "owner-containment fixture has two three-token declarations");
     for (bool interleaved : {false, true}) {
         auto tokens = original;
@@ -639,7 +654,7 @@ void TestSharedProjectionTokens() {
     FormatterConfig config;
     auto syntax = ParseFormatModel("Build(first, second + third);", config);
     Check(syntax.parse.ok, "shared-token fixture parses");
-    const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+    const auto tokens = BuildPrintTokens(syntax, config);
     auto complete = BuildFormatBreakModel(tokens);
     struct SavedToken {
         const FormatBreakNode* node;
@@ -705,7 +720,7 @@ void TestListItemStorage() {
     source += ");";
     auto syntax = ParseFormatModel(source, config);
     Check(syntax.parse.ok, "growing list fixture parses");
-    const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+    const auto tokens = BuildPrintTokens(syntax, config);
     auto complete = BuildFormatBreakModel(tokens);
     auto projection = ProjectFormatLayout(complete, tokens, {});
     auto moved = std::move(complete);
@@ -734,7 +749,7 @@ void TestSpacingAncestry() {
     source += ";";
     auto syntax = ParseFormatModel(source, config);
     Check(syntax.parse.ok, "spacing ancestry fixture parses");
-    const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+    const auto tokens = BuildPrintTokens(syntax, config);
     bool modifier = false;
     bool concatenation = false;
     for (size_t index = 0; index < tokens.size(); ++index) {
@@ -779,7 +794,7 @@ void TestModelStringStorage() {
     source += ");";
     auto syntax = ParseFormatModel(source, config);
     Check(syntax.parse.ok, "multiple string-run fixture parses");
-    const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+    const auto tokens = BuildPrintTokens(syntax, config);
     auto complete = BuildFormatBreakModel(tokens);
     auto projection = ProjectFormatLayout(complete, tokens, {});
     auto moved = std::move(complete);
@@ -800,7 +815,7 @@ void TestPersistentHeaderIndent() {
     FormatterConfig config;
     auto syntax = ParseFormatModel("Record::Record() : first_(0), last_(1) { Work(); Done(); }", config);
     Check(syntax.parse.ok, "persistent header fixture parses");
-    const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+    const auto tokens = BuildPrintTokens(syntax, config);
     FormatLayoutTree tree(tokens);
     tree.BeginToken(tokens.front(), 2);
     for (const auto& token : tokens) tree.BeginToken(token, 7);
@@ -820,7 +835,7 @@ void TestCompleteConditionalLayout() {
     FormatterConfig config;
     auto syntax = ParseFormatModel("int values[] = {\n#if ENABLED\n1,\n#else\n2,\n#endif\n3};", config);
     Check(syntax.parse.ok, "complete conditional fixture parses");
-    const auto tokens = BuildPrintTokens(syntax, config.tabWidth);
+    const auto tokens = BuildPrintTokens(syntax, config);
     FormatLayoutTree tree(tokens);
     const auto& model = tree.CompleteModel(tree.SourceItem(tokens.front().node));
     std::unordered_set<const SyntaxNode*> retained;
@@ -851,7 +866,7 @@ void TestChainContinuation() {
         "void f(int x, int y) { use(a + [] { work(); return b + c + e; }() + d); }", config
     );
     Check(model.parse.ok, "chain continuation fixture parses");
-    const auto tokens = BuildPrintTokens(model, config.tabWidth);
+    const auto tokens = BuildPrintTokens(model, config);
     FormatLayoutTree tree(tokens);
     auto& continuation = tree.Chains();
     size_t blocks = 0;
@@ -1120,6 +1135,7 @@ int main() {
         TestOutput();
         TestLayoutProgram();
         TestResolvedLayoutIndentation();
+        TestCompactBodyConfigurationChanges();
         TestIndependentLayoutLowering();
         TestParseMacroConfiguration();
         TestMacroSuggestionTrialTimeout();

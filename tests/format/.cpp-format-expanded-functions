@@ -1,0 +1,4 @@
+CompactFunctionBodies: false
+MacroCategories:
+  StatementArgumentMacros:
+    - EXPECT_THROW

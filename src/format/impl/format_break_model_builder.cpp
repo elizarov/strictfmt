@@ -1092,7 +1092,7 @@ private:
             &node != root_ &&
             SyntaxNodeHasClass(node, SyntaxNodeClass::CompoundBlock) &&
             SyntaxNodeHasClass(node, SyntaxNodeClass::SourceItemScope) &&
-            !BodyAllowsCompactSingleStatementForm(node)
+            !BodyAllowsCompactSingleStatementForm(node, config_ == nullptr || config_->compactFunctionBodies)
         ) {
             // An expanded body owns independent cost regions. Its enclosing
             // model needs the braces and boundary trivia, not the body items.
@@ -1648,7 +1648,9 @@ private:
 
         FormatBreakNode* result = BuildCodeBlockBodyHeader(*node.children[*bodyIndex], header, body, depth);
         result->bodyHeaderIsLambda = true;
-        result->bodyHeaderSingleStatementBody = BodyAllowsCompactSingleStatementForm(*node.children[*bodyIndex]);
+        result->bodyHeaderSingleStatementBody = BodyAllowsCompactSingleStatementForm(
+            *node.children[*bodyIndex], config_ == nullptr || config_->compactFunctionBodies
+        );
         return result;
     }
 
@@ -1674,7 +1676,9 @@ private:
         }
 
         FormatBreakNode* result = BuildCodeBlockBodyHeader(*node.children[*bodyIndex], header, body, depth);
-        result->bodyHeaderSingleStatementBody = BodyAllowsCompactSingleStatementForm(*node.children[*bodyIndex]);
+        result->bodyHeaderSingleStatementBody = BodyAllowsCompactSingleStatementForm(
+            *node.children[*bodyIndex], config_ == nullptr || config_->compactFunctionBodies
+        );
         return result;
     }
 
@@ -1725,7 +1729,9 @@ private:
         }
 
         FormatBreakNode* result = BuildCodeBlockBodyHeader(*node.children[*bodyIndex], header, body, depth);
-        result->bodyHeaderSingleStatementBody = BodyAllowsCompactSingleStatementForm(*node.children[*bodyIndex]);
+        result->bodyHeaderSingleStatementBody = BodyAllowsCompactSingleStatementForm(
+            *node.children[*bodyIndex], config_ == nullptr || config_->compactFunctionBodies
+        );
         return result;
     }
 

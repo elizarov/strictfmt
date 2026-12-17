@@ -22,7 +22,7 @@ struct SyntaxNode;
 
 using SyntaxChildList = std::pmr::vector<SyntaxNode*>;
 
-bool BodyAllowsCompactSingleStatementForm(const SyntaxNode& node);
+bool BodyAllowsCompactSingleStatementForm(const SyntaxNode& node, bool compactFunctionBodies);
 
 struct SyntaxNode {
     explicit SyntaxNode(std::pmr::memory_resource* childResource = std::pmr::get_default_resource());
@@ -41,6 +41,7 @@ struct SyntaxNode {
     size_t depth = 0;
     SyntaxChildList children;
 
+    // Structural eligibility only; configuration is checked separately.
     mutable std::uint8_t compactBodyCache = 0;
 };
 

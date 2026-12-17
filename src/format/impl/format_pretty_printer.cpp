@@ -2123,7 +2123,7 @@ std::string PrintFormatModel(
     }
     const auto tokenizeStart =
         stats == nullptr ? std::chrono::steady_clock::time_point{} : std::chrono::steady_clock::now();
-    std::vector<PrintToken> tokens = BuildPrintTokens(model, config.tabWidth);
+    std::vector<PrintToken> tokens = BuildPrintTokens(model, config);
     if (stats != nullptr) {
         stats->tokenize += std::chrono::steady_clock::now() - tokenizeStart;
     }

@@ -154,6 +154,7 @@ struct TokenContext {
     bool inTemplateDeclaration = false;
     bool inRequiresClause = false;
     bool inCompactSingleStatementBody = false;
+    bool compactFunctionBodies = true;
     const SyntaxNode* macroDefinition = nullptr;
     const SyntaxNode* conditionalOperand = nullptr;
     const SyntaxNode* preprocessingArgument = nullptr;
@@ -180,7 +181,8 @@ struct TokenContext {
         }
         inTemplateDeclaration |= kind == SyntaxNodeKind::TemplateDeclaration;
         inRequiresClause |= IsRequiresClause(node);
-        inCompactSingleStatementBody = inCompactSingleStatementBody || BodyAllowsCompactSingleStatementForm(node);
+        inCompactSingleStatementBody =
+            inCompactSingleStatementBody || BodyAllowsCompactSingleStatementForm(node, compactFunctionBodies);
         if (macroDefinition == nullptr && SyntaxNodeKindHasClass(kind, SyntaxNodeClass::MacroDefinition)) {
             macroDefinition = &node;
         }
@@ -421,11 +423,12 @@ void MarkCommentContinuations(std::vector<PrintToken>& tokens, std::string_view 
 
 }  // namespace
 
-std::vector<PrintToken> BuildPrintTokens(const FormatModel& model, int tabWidth) {
+std::vector<PrintToken> BuildPrintTokens(const FormatModel& model, const FormatterConfig& config) {
     std::vector<PrintToken> tokens;
     const size_t sourceSize = model.sourceText != nullptr ? model.sourceText->size() : 0;
     tokens.reserve(std::max<size_t>(256, sourceSize / 4));
-    AppendTokens(*model.root, {}, tokens);
+    const int tabWidth = config.tabWidth;
+    AppendTokens(*model.root, {.compactFunctionBodies = config.compactFunctionBodies}, tokens);
     if (model.sourceText != nullptr) {
         MarkCommentContinuations(tokens, *model.sourceText, std::max(1, tabWidth));
     }
