@@ -330,6 +330,10 @@ def copied_fixtures(*paths: Path):
 class FormatCommandTests(unittest.TestCase):
     maxDiff = None
 
+    @classmethod
+    def setUpClass(cls) -> None:
+        TEST_TEMP_ROOT.mkdir(parents=True, exist_ok=True)
+
     def assert_no_unsupported_placement_warnings(self, result: subprocess.CompletedProcess[str]) -> None:
         self.assertNotIn(": warning at ", result.stderr)
 
