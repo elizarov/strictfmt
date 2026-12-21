@@ -534,6 +534,35 @@ struct Loader {
 };
 ```
 
+### Function Signature Style (Configurable)
+
+[`FunctionSignatureStyle`](config.md#cpp-format) defaults to `Default`, using the layout above. `ParametersFirst` prefers expanding the parameter list before separating the return type from the function name.
+
+<!-- .cpp-format
+ColumnLimit: 40
+FunctionSignatureStyle: ParametersFirst
+-->
+```cpp
+Result Load(
+    const Input& input, int mode
+);
+```
+
+The return-type break remains available when the combined prefix is too long, and still indents the declarator one level:
+
+<!-- .cpp-format
+ColumnLimit: 60
+FunctionSignatureStyle: ParametersFirst
+-->
+```cpp
+VeryLongNamespace::ResultWithAnIntentionallyLongName
+    BuildValue(
+        const Input& input, const Settings& settings
+    );
+```
+
+This is a [break-cost preference](#surcharges-and-discounts): avoiding overflow takes priority, and deeper breaks inside parameters may still favor separating the return type.
+
 ### Lambdas
 
 Lambda [headers](glossary.md#callable-header) follow function-header placement; an owner prefix acts like a return-type prefix. Captures belong to the callable prefix and use [list layout](#lists).
@@ -731,6 +760,8 @@ A **callable-prefix surcharge** is the smallest amount that places the prefix's 
 ```
 
 The angle list starts at raw depth 3 and the parameter list at 4. A surcharge of 2 moves the prefix's shallowest decision one level below the parameter decision, giving the angle list effective cost 5.
+
+With [`FunctionSignatureStyle: ParametersFirst`](#function-signature-style-configurable), a **signature-boundary surcharge** raises only the return-type/name decision to at least one level deeper than its parameter-list decision. The callable-prefix surcharge then places return-type decisions deeper than that boundary. In the example above, the signature boundary has effective cost 5 and the angle list 6; the parameter list stays at 4. Lambda prefixes retain the ordinary callable-prefix surcharge.
 
 A **name-prefix surcharge** similarly places name-internal decisions one level deeper than the attached list, including template arguments; the attached list is outside that surcharge, and chain links retain their expression depth. In the statement segment `make<int>(value);`, both lists start at raw depth 2:
 

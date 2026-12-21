@@ -139,6 +139,8 @@ GOLDEN_FIXTURES = (
      Path("src/format_expanded_colon_lists_output.cpp"), TEST_ROOT / ".cpp-format-expanded-colon-lists"),
     ("expanded-functions", Path("src/format_expanded_functions_input.cpp"),
      Path("src/format_expanded_functions_output.cpp"), TEST_ROOT / ".cpp-format-expanded-functions"),
+    ("parameters-first", Path("src/format_parameters_first_input.cpp"),
+     Path("src/format_parameters_first_output.cpp"), TEST_ROOT / ".cpp-format-parameters-first"),
     ("trailing-comments", Path("src/format_trailing_comments_input.cpp"),
      Path("src/format_trailing_comments_output.cpp"), TEST_ROOT / ".cpp-format-trailing-comments"),
     ("validation", Path("src/format_validation_input.cpp"),
@@ -1918,6 +1920,44 @@ class FormatCommandTests(unittest.TestCase):
             self.assertIn("parse failed", result.stderr)
             self.assertNotIn("tree-sitter", result.stderr)
             self.assertIn("failed formatting", result.stdout)
+
+    def test_function_signature_style_config_inherits_and_overrides(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="format_signatures_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            nested = root / "nested"
+            nested.mkdir()
+            (root / ".cpp-format").write_text(
+                "FunctionSignatureStyle: ParametersFirst\nColumnLimit: 60\n", encoding="utf-8"
+            )
+            child_style = nested / ".cpp-format"
+            source = "Result BuildValue(const Input& input, const Settings& config);\n"
+            parameters_first = "Result BuildValue(\n    const Input& input, const Settings& config\n);\n"
+            default = "Result\n    BuildValue(const Input& input, const Settings& config);\n"
+            for inherit in ("Parent", "../.cpp-format"):
+                for setting, expected in (
+                    ("", parameters_first),
+                    ("FunctionSignatureStyle: Default\n", default),
+                    ('FunctionSignatureStyle: "ParametersFirst"\n', parameters_first),
+                ):
+                    with self.subTest(inherit=inherit, setting=setting):
+                        child_style.write_text(f"Inherit: {inherit}\n" + setting, encoding="utf-8")
+                        for args in (("--style", str(child_style)), ("--stdin-filename", str(nested / "file.cpp"))):
+                            with self.subTest(args=args):
+                                result = native_format("--stdin", *args, cwd=root, input_text=source)
+                                self.assertEqual(0, result.returncode, msg=result.stderr)
+                                self.assertEqual(expected, result.stdout)
+
+    def test_function_signature_style_rejects_invalid_values(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="format_signatures_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            style = root / ".cpp-format"
+            for value in ("", "true", "Auto", "parametersfirst", "ReturnTypeFirst"):
+                with self.subTest(value=value):
+                    style.write_text(f"FunctionSignatureStyle: {value}\n", encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(style), cwd=root, input_text="void Run();\n")
+                    self.assertEqual(2, result.returncode)
+                    self.assertEqual("", result.stdout)
+                    self.assertIn("FunctionSignatureStyle must be Default or ParametersFirst", result.stderr)
 
     def test_colon_list_style_config_inherits_and_overrides(self) -> None:
         TEST_TEMP_ROOT.mkdir(exist_ok=True)

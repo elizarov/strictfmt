@@ -874,7 +874,12 @@ private:
         }
 
         auto signature = MakeNode(FormatBreakNodeKind::FunctionSignature, depth + 1);
-        FormatBreakCostNormalizer::NormalizeCallablePrefix(*returnType, *declarator);
+        FormatBreakCostNormalizer::NormalizeFunctionSignature(
+            *signature,
+            *returnType,
+            *declarator,
+            config_ != nullptr ? config_->functionSignatureStyle : FunctionSignatureStyle::Default
+        );
         signature->children = StoreNodePointers({returnType, declarator});
 
         auto chain = MakeNode(FormatBreakNodeKind::Chain, depth);
@@ -908,7 +913,12 @@ private:
         }
 
         auto signature = MakeNode(FormatBreakNodeKind::FunctionSignature, depth);
-        FormatBreakCostNormalizer::NormalizeCallablePrefix(*returnType, *declarator);
+        FormatBreakCostNormalizer::NormalizeFunctionSignature(
+            *signature,
+            *returnType,
+            *declarator,
+            config_ != nullptr ? config_->functionSignatureStyle : FunctionSignatureStyle::Default
+        );
         std::array<FormatBreakNode*, 3> signatureChildren{returnType, declarator, nullptr};
         size_t signatureChildCount = 2;
         if (*declaratorIndex + 1 < node.children.size()) {
@@ -1802,7 +1812,12 @@ private:
         auto signature = MakeNode(FormatBreakNodeKind::FunctionSignature, depth);
         signature->functionSignatureHasBody =
             node.kind == SyntaxNodeKind::FunctionDefinition && end == node.children.size();
-        FormatBreakCostNormalizer::NormalizeCallablePrefix(*returnType, *declarator);
+        FormatBreakCostNormalizer::NormalizeFunctionSignature(
+            *signature,
+            *returnType,
+            *declarator,
+            config_ != nullptr ? config_->functionSignatureStyle : FunctionSignatureStyle::Default
+        );
         std::array<FormatBreakNode*, 3> signatureChildren{returnType, declarator, nullptr};
         size_t signatureChildCount = 2;
         if (!tailChildren.empty()) {

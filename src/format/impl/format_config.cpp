@@ -58,6 +58,7 @@ struct FormatterConfigPatch {
     std::optional<int> tabWidth;
     std::optional<int> spacesBeforeTrailingComments;
     std::optional<bool> compactFunctionBodies;
+    std::optional<FunctionSignatureStyle> functionSignatureStyle;
     std::optional<ColonListStyle> colonListStyle;
     std::optional<std::string> mainIncludeRegex;
     std::optional<bool> mainIncludeQuote;
@@ -533,6 +534,15 @@ FormatterConfigPatch ParseFormatterConfigPatch(std::string_view text) {
                 throw std::runtime_error("CompactFunctionBodies must be true or false");
             }
             patch.compactFunctionBodies = boolean == "true";
+        } else if (key == "FunctionSignatureStyle") {
+            const std::string style = UnquoteScalar(value);
+            if (style == "Default") {
+                patch.functionSignatureStyle = FunctionSignatureStyle::Default;
+            } else if (style == "ParametersFirst") {
+                patch.functionSignatureStyle = FunctionSignatureStyle::ParametersFirst;
+            } else {
+                throw std::runtime_error("FunctionSignatureStyle must be Default or ParametersFirst");
+            }
         } else if (key == "ColonListStyle") {
             const std::string style = UnquoteScalar(value);
             if (style == "Default") {
@@ -592,6 +602,9 @@ FormatterConfig ApplyConfigPatch(FormatterConfig config, FormatterConfigPatch pa
     }
     if (patch.compactFunctionBodies.has_value()) {
         config.compactFunctionBodies = *patch.compactFunctionBodies;
+    }
+    if (patch.functionSignatureStyle.has_value()) {
+        config.functionSignatureStyle = *patch.functionSignatureStyle;
     }
     if (patch.colonListStyle.has_value()) {
         config.colonListStyle = *patch.colonListStyle;

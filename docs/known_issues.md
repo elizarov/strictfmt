@@ -176,7 +176,7 @@ auto f() {
 
 Current behavior: Long function signatures may split after the return type, leaving the function name indented on the next line.
 
-Open question: Keep this layout or keep the return type with the function name and wrap the parameters?
+Open question: Keep this default or prefer wrapping parameters with [`FunctionSignatureStyle: ParametersFirst`](format.md#function-signature-style-configurable)?
 
 Current formatting (60-column limit):
 
@@ -192,9 +192,13 @@ Result
 }
 ```
 
-Alternative formatting:
+With `FunctionSignatureStyle: ParametersFirst` (60-column limit):
 
-```text
+<!-- .cpp-format
+ColumnLimit: 60
+FunctionSignatureStyle: ParametersFirst
+-->
+```cpp
 Result BuildValue(
     const Input& input, const Settings& settings
 ) {
