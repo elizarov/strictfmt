@@ -73,3 +73,16 @@ BuildValue(const Input& input, const Settings& settings) { Check(input); return 
 VeryLongNamespace::ResultWithAnIntentionallyLongName global_value;
 auto action = [](const Input& input, const Settings& settings) { Check(input); return Convert(input, settings); };
 void Register() { Visit([] { Result BuildValue(const Input& input, const Settings& settings); Use(BuildValue); }); }
+
+// Ambiguous function declarations must not depend on newlines before list closers.
+void AmbiguousDeclarations() {
+    ValueType value(state, New<Element>(), Context(Stamp(now)));
+    ValueType value(
+        state,
+        New<Element>(),
+        Context(Stamp(now))
+    );
+    ValueType value(state, New<Element>(), Context(Stamp(now)
+    ));
+    ValueType initialized(state, New<Element>(), (Context(Stamp(now))));
+}

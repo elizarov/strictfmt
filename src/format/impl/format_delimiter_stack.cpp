@@ -54,9 +54,9 @@ bool IsDelimiterStackItem(const FormatBreakNode& node, FormatDelimiterStackPolic
 
 }  // namespace
 
-std::optional<FormatDelimiterStack>
-    CollectFormatDelimiterStack(const FormatBreakNode& node, FormatDelimiterStackPolicy policy)
-{
+std::optional<FormatDelimiterStack> CollectFormatDelimiterStack(
+    const FormatBreakNode& node, FormatDelimiterStackPolicy policy
+) {
     if (!IsDelimiterStackItem(node, policy)) {
         return std::nullopt;
     }

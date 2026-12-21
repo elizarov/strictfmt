@@ -205,9 +205,9 @@ std::string EscapeRegexLiteral(std::string_view text) {
     return escaped;
 }
 
-IncludeSortContext
-    BuildIncludeSortContext(const FormatterConfig& config, std::string_view sourcePath, bool isFirstIncludeRun)
-{
+IncludeSortContext BuildIncludeSortContext(
+    const FormatterConfig& config, std::string_view sourcePath, bool isFirstIncludeRun
+) {
     IncludeSortContext context{.config = config};
     const std::string extension = Extension(sourcePath);
     if (isFirstIncludeRun && (
@@ -270,9 +270,9 @@ int IncludePriority(IncludeSortContext& context, std::string_view target) {
 
 bool IsIncludeNode(const SyntaxNode& node) { return node.kind == SyntaxNodeKind::PreprocInclude; }
 
-std::string
-    FormatIncludeTextsPreservingOrder(const std::vector<std::string>& includeTexts, int spacesBeforeTrailingComments)
-{
+std::string FormatIncludeTextsPreservingOrder(
+    const std::vector<std::string>& includeTexts, int spacesBeforeTrailingComments
+) {
     std::string result;
     for (const std::string& text : includeTexts) {
         if (TrimView(text).empty()) {
@@ -336,9 +336,9 @@ std::string FormatIncludeEntriesText(
     return result;
 }
 
-std::string
-    FormatOpeningIncludeBlocks(const FormatterConfig& config, std::string_view text, std::string_view sourcePath)
-{
+std::string FormatOpeningIncludeBlocks(
+    const FormatterConfig& config, std::string_view text, std::string_view sourcePath
+) {
     const std::vector<std::string> lines = SplitLines(text);
     if (!IsIncludeGuardOpening(lines)) {
         return std::string(text);
@@ -412,8 +412,8 @@ std::string FormatIncludeLinesText(
     return FormatIncludeEntriesText(config, includeLines, sourcePath);
 }
 
-std::string
-    FormatOpeningIncludeBlocksText(const FormatterConfig& config, std::string_view text, std::string_view sourcePath)
-{
+std::string FormatOpeningIncludeBlocksText(
+    const FormatterConfig& config, std::string_view text, std::string_view sourcePath
+) {
     return FormatOpeningIncludeBlocks(config, text, sourcePath);
 }

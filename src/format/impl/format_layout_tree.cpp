@@ -150,9 +150,9 @@ const FormatBreakModel& FormatLayoutTree::CompleteModel(FormatLayoutOwnerId owne
         ->second;
 }
 
-FormatLayoutRegion&
-    FormatLayoutTree::AddRegion(std::span<const PrintToken> tokens, const FormatLayoutRegionContext& context)
-{
+FormatLayoutRegion& FormatLayoutTree::AddRegion(
+    std::span<const PrintToken> tokens, const FormatLayoutRegionContext& context
+) {
     FormatLayoutRegion& region = regions_.emplace_back();
     region.owner = tokens.empty() ? 0 : SourceItem(tokens.front().node);
     region.tokens.assign(tokens.begin(), tokens.end());

@@ -234,9 +234,9 @@ std::string_view PreprocessorText(FormatModel& model, TSNode node, std::string_v
     return std::string_view(stored, cleaned.size());
 }
 
-SyntaxNode*
-    BuildNode(FormatModel& model, TSNode tsNode, std::string_view source, const SyntaxNode* parent, TsNodeSyntax syntax)
-{
+SyntaxNode* BuildNode(
+    FormatModel& model, TSNode tsNode, std::string_view source, const SyntaxNode* parent, TsNodeSyntax syntax
+) {
     SyntaxNode* node = MakeSyntaxNode(model);
     node->parent = parent;
     node->depth = parent == nullptr ? 0 : parent->depth + 1;

@@ -229,9 +229,9 @@ struct TokenContext {
     }
 };
 
-PrintToken
-    MakePrintToken(const SyntaxNode& node, PrintTokenKind kind, const TokenContext& context, std::string_view text = {})
-{
+PrintToken MakePrintToken(
+    const SyntaxNode& node, PrintTokenKind kind, const TokenContext& context, std::string_view text = {}
+) {
     PrintToken token{
         .kind = kind, .inMacroValue = context.inMacroValue, .node = &node, .macroDefinition = context.macroDefinition
     };

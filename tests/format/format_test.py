@@ -139,8 +139,8 @@ GOLDEN_FIXTURES = (
      Path("src/format_expanded_colon_lists_output.cpp"), TEST_ROOT / ".cpp-format-expanded-colon-lists"),
     ("expanded-functions", Path("src/format_expanded_functions_input.cpp"),
      Path("src/format_expanded_functions_output.cpp"), TEST_ROOT / ".cpp-format-expanded-functions"),
-    ("parameters-first", Path("src/format_parameters_first_input.cpp"),
-     Path("src/format_parameters_first_output.cpp"), TEST_ROOT / ".cpp-format-parameters-first"),
+    ("signatures", Path("src/format_signatures_input.cpp"),
+     Path("src/format_signatures_output.cpp"), TEST_ROOT / ".cpp-format-signatures"),
     ("trailing-comments", Path("src/format_trailing_comments_input.cpp"),
      Path("src/format_trailing_comments_output.cpp"), TEST_ROOT / ".cpp-format-trailing-comments"),
     ("validation", Path("src/format_validation_input.cpp"),
@@ -1360,10 +1360,8 @@ class FormatCommandTests(unittest.TestCase):
         self.assertEqual("", result.stderr)
         self.assertIn('tokens: "Vector<int> func(int a);"\n', result.stdout)
         self.assertIn("kind: FunctionSignature\n", result.stdout)
-        self.assertIn("raw-depth: 3\n", result.stdout)
-        self.assertIn("surcharge: 2\n", result.stdout)
-        self.assertIn("discount: 0\n", result.stdout)
-        self.assertIn("effective-cost: 5\n", result.stdout)
+        self.assertRegex(result.stdout, r"raw-depth: 0\n\s+surcharge: 5\n\s+discount: 0\n\s+effective-cost: 5\n")
+        self.assertRegex(result.stdout, r"raw-depth: 3\n\s+surcharge: 3\n\s+discount: 0\n\s+effective-cost: 6\n")
         self.assertIn('tokens: "make<int>(value);"\n', result.stdout)
         self.assertIn("body-header-is-lambda: true\n", result.stdout)
         self.assertRegex(result.stdout, r"raw-depth: 7\n\s+surcharge: 0\n\s+discount: 7\n\s+effective-cost: 0\n")
@@ -1920,44 +1918,6 @@ class FormatCommandTests(unittest.TestCase):
             self.assertIn("parse failed", result.stderr)
             self.assertNotIn("tree-sitter", result.stderr)
             self.assertIn("failed formatting", result.stdout)
-
-    def test_function_signature_style_config_inherits_and_overrides(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="format_signatures_", dir=TEST_TEMP_ROOT) as temp_dir:
-            root = Path(temp_dir)
-            nested = root / "nested"
-            nested.mkdir()
-            (root / ".cpp-format").write_text(
-                "FunctionSignatureStyle: ParametersFirst\nColumnLimit: 60\n", encoding="utf-8"
-            )
-            child_style = nested / ".cpp-format"
-            source = "Result BuildValue(const Input& input, const Settings& config);\n"
-            parameters_first = "Result BuildValue(\n    const Input& input, const Settings& config\n);\n"
-            default = "Result\n    BuildValue(const Input& input, const Settings& config);\n"
-            for inherit in ("Parent", "../.cpp-format"):
-                for setting, expected in (
-                    ("", parameters_first),
-                    ("FunctionSignatureStyle: Default\n", default),
-                    ('FunctionSignatureStyle: "ParametersFirst"\n', parameters_first),
-                ):
-                    with self.subTest(inherit=inherit, setting=setting):
-                        child_style.write_text(f"Inherit: {inherit}\n" + setting, encoding="utf-8")
-                        for args in (("--style", str(child_style)), ("--stdin-filename", str(nested / "file.cpp"))):
-                            with self.subTest(args=args):
-                                result = native_format("--stdin", *args, cwd=root, input_text=source)
-                                self.assertEqual(0, result.returncode, msg=result.stderr)
-                                self.assertEqual(expected, result.stdout)
-
-    def test_function_signature_style_rejects_invalid_values(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="format_signatures_", dir=TEST_TEMP_ROOT) as temp_dir:
-            root = Path(temp_dir)
-            style = root / ".cpp-format"
-            for value in ("", "true", "Auto", "parametersfirst", "ReturnTypeFirst"):
-                with self.subTest(value=value):
-                    style.write_text(f"FunctionSignatureStyle: {value}\n", encoding="utf-8")
-                    result = native_format("--stdin", "--style", str(style), cwd=root, input_text="void Run();\n")
-                    self.assertEqual(2, result.returncode)
-                    self.assertEqual("", result.stdout)
-                    self.assertIn("FunctionSignatureStyle must be Default or ParametersFirst", result.stderr)
 
     def test_colon_list_style_config_inherits_and_overrides(self) -> None:
         TEST_TEMP_ROOT.mkdir(exist_ok=True)

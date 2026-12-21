@@ -874,12 +874,7 @@ private:
         }
 
         auto signature = MakeNode(FormatBreakNodeKind::FunctionSignature, depth + 1);
-        FormatBreakCostNormalizer::NormalizeFunctionSignature(
-            *signature,
-            *returnType,
-            *declarator,
-            config_ != nullptr ? config_->functionSignatureStyle : FunctionSignatureStyle::Default
-        );
+        FormatBreakCostNormalizer::NormalizeFunctionSignature(*signature, *returnType, *declarator);
         signature->children = StoreNodePointers({returnType, declarator});
 
         auto chain = MakeNode(FormatBreakNodeKind::Chain, depth);
@@ -913,12 +908,7 @@ private:
         }
 
         auto signature = MakeNode(FormatBreakNodeKind::FunctionSignature, depth);
-        FormatBreakCostNormalizer::NormalizeFunctionSignature(
-            *signature,
-            *returnType,
-            *declarator,
-            config_ != nullptr ? config_->functionSignatureStyle : FunctionSignatureStyle::Default
-        );
+        FormatBreakCostNormalizer::NormalizeFunctionSignature(*signature, *returnType, *declarator);
         std::array<FormatBreakNode*, 3> signatureChildren{returnType, declarator, nullptr};
         size_t signatureChildCount = 2;
         if (*declaratorIndex + 1 < node.children.size()) {
@@ -1405,9 +1395,9 @@ private:
         return false;
     }
 
-    FormatBreakNode*
-        BuildTemplatePrefix(const ConstSyntaxChildList& templateHeadChildren, const SyntaxNode* requiresNode, int depth)
-    {
+    FormatBreakNode* BuildTemplatePrefix(
+        const ConstSyntaxChildList& templateHeadChildren, const SyntaxNode* requiresNode, int depth
+    ) {
         FormatBreakNode* templateHead = BuildSequenceFromPointers(templateHeadChildren, depth + 1);
         if (templateHead == nullptr || requiresNode == nullptr) {
             return templateHead;
@@ -1600,9 +1590,9 @@ private:
         return BuildDetachedTemplateDeclaration(prefix, declaration, depth);
     }
 
-    FormatBreakNode*
-        BuildCodeBlockBodyHeader(const SyntaxNode& bodyNode, FormatBreakNode* header, FormatBreakNode* body, int depth)
-    {
+    FormatBreakNode* BuildCodeBlockBodyHeader(
+        const SyntaxNode& bodyNode, FormatBreakNode* header, FormatBreakNode* body, int depth
+    ) {
         auto result = MakeNode(FormatBreakNodeKind::BodyHeader, depth);
         result->bodySyntax = &bodyNode;
         result->bodyHeaderDetachBodyAfterExpandedHeader =
@@ -1751,9 +1741,9 @@ private:
             SyntaxNodeKindHasClass(kind, SyntaxNodeClass::ParenthesizedDeclarator);
     }
 
-    static const SyntaxNode*
-        PartitionFunctionDeclarator(const SyntaxNode& node, ConstSyntaxChildList& prefix, ConstSyntaxChildList& suffix)
-    {
+    static const SyntaxNode* PartitionFunctionDeclarator(
+        const SyntaxNode& node, ConstSyntaxChildList& prefix, ConstSyntaxChildList& suffix
+    ) {
         if (node.kind == SyntaxNodeKind::FunctionDeclarator) {
             return &node;
         }
@@ -1812,12 +1802,7 @@ private:
         auto signature = MakeNode(FormatBreakNodeKind::FunctionSignature, depth);
         signature->functionSignatureHasBody =
             node.kind == SyntaxNodeKind::FunctionDefinition && end == node.children.size();
-        FormatBreakCostNormalizer::NormalizeFunctionSignature(
-            *signature,
-            *returnType,
-            *declarator,
-            config_ != nullptr ? config_->functionSignatureStyle : FunctionSignatureStyle::Default
-        );
+        FormatBreakCostNormalizer::NormalizeFunctionSignature(*signature, *returnType, *declarator);
         std::array<FormatBreakNode*, 3> signatureChildren{returnType, declarator, nullptr};
         size_t signatureChildCount = 2;
         if (!tailChildren.empty()) {
@@ -2200,9 +2185,9 @@ private:
         return sequence;
     }
 
-    FormatBreakNode*
-        BuildSequenceFromChildren(std::span<const SyntaxNode* const> children, size_t begin, size_t end, int depth)
-    {
+    FormatBreakNode* BuildSequenceFromChildren(
+        std::span<const SyntaxNode* const> children, size_t begin, size_t end, int depth
+    ) {
         if (end - begin == 1) {
             // Neither an adjacent declaration nor a delimiter pair fits one child.
             const auto* child = children[begin];
@@ -2554,9 +2539,9 @@ private:
         return false;
     }
 
-    FormatBreakNode*
-        ExtendChainOperand(FormatBreakNode* operand, std::span<const FormatBreakToken> tokens, bool prefix, int depth)
-    {
+    FormatBreakNode* ExtendChainOperand(
+        FormatBreakNode* operand, std::span<const FormatBreakToken> tokens, bool prefix, int depth
+    ) {
         if (tokens.empty()) {
             return operand;
         }

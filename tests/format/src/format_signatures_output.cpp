@@ -190,3 +190,19 @@ void Register() {
         Use(BuildValue);
     });
 }
+
+// Ambiguous function declarations must not depend on newlines before list closers.
+void AmbiguousDeclarations() {
+    ValueType value(
+        state, New<Element>(), Context (Stamp(now))
+    );
+    ValueType value(
+        state, New<Element>(), Context (Stamp(now))
+    );
+    ValueType value(
+        state, New<Element>(), Context (Stamp(now))
+    );
+    ValueType initialized(
+        state, New<Element>(), (Context(Stamp(now)))
+    );
+}

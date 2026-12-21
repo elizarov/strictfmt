@@ -170,9 +170,9 @@ void WriteTokenField(FILE* output, int indent, std::string_view name, const Form
     std::fputc('\n', output);
 }
 
-void
-    WriteNode(FILE* output, const FormatBreakNode& node, const FormatBreakSolution& solution, int indent, bool listItem)
-{
+void WriteNode(
+    FILE* output, const FormatBreakNode& node, const FormatBreakSolution& solution, int indent, bool listItem
+) {
     const int fieldIndent = listItem ? indent + 1 : indent;
     WriteIndent(output, indent);
     std::fputs(listItem ? "- kind: " : "kind: ", output);

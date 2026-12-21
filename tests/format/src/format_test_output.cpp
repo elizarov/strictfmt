@@ -591,8 +591,9 @@ std::vector<std::string> ParseIndentedStringList(const std::vector<ConfigLine>& 
     return {};
 }
 
-std::vector<std::string>
-    ParseIndentedStringListDeclaration(const std::vector<ConfigLine>& lines, size_t& index, int parentIndent);
+std::vector<std::string> ParseIndentedStringListDeclaration(
+    const std::vector<ConfigLine>& lines, size_t& index, int parentIndent
+);
 
 VeryLongNamespace::VeryLongReturnTypeNameWithNoTemplateArgumentsAndExtraSuffixBeyondLimit
     ParseLongNonTemplateReturnTypeWithExtremelyLongFunctionName(
@@ -1088,8 +1089,9 @@ struct QualifiedTypeDeclaratorBreaks {
 
     virtual yango_wallet::agreements::AgreementSignEntry
         InsertAgreementWithAnIntentionallyLongNameThatRequiresBreakingAfterTheReturnType() const = 0;
-    ProviderResult<model::providers::TransferDoc>
-        ExecuteTransfer(const model::providers::ServiceTransferParams& service_transfer) const override;
+    ProviderResult<model::providers::TransferDoc> ExecuteTransfer(
+        const model::providers::ServiceTransferParams& service_transfer
+    ) const override;
     void SetCommunications(
         communication_namespaces::with_a_long_name::CommunicationCollectionType
             communications_by_name_with_an_intentionally_long_name
@@ -1623,8 +1625,9 @@ void StartLenovoSnapshot(void* contextPtr) {
     // Parenthesized initializer ambiguity: this parser shape formats as a function declaration.
     ResultType functionDeclaration(FirstType* first, SecondType& second);
     // Use extra parentheses around expression operands when parenthesized initialization is intended.
-    std::unique_ptr<LenovoServiceSnapshotThreadContext>
-        context(static_cast<LenovoServiceSnapshotThreadContext*>(contextPtr));
+    std::unique_ptr<LenovoServiceSnapshotThreadContext> context(
+        static_cast<LenovoServiceSnapshotThreadContext*>(contextPtr)
+    );
 }
 
 // Expression/template ambiguity: parenthesize value template arguments that could parse as type-like arguments.
@@ -3846,9 +3849,9 @@ int DumpFormatModelText(
     std::string_view commandName
 );
 
-FormatBreakNode*
-    BuildTemplatePrefix(const ConstSyntaxChildList& templateHeadChildren, const SyntaxNode* requiresNode, int depth)
-{
+FormatBreakNode* BuildTemplatePrefix(
+    const ConstSyntaxChildList& templateHeadChildren, const SyntaxNode* requiresNode, int depth
+) {
     return nullptr;
 }
 
@@ -4279,14 +4282,17 @@ class Second;
 // after adjacent namespaces
 
 struct PureVirtualDeclarationTails {
-    virtual void
-        ExtendArgsWithRelativeTiming(LocalizerArgs& args, const std::string& key, int relative_minutes) const = 0;
-    virtual Result*
-        BuildActionParams(const State& state, const DataProviderStoragePtr& storage, const Options& options) const = 0;
+    virtual void ExtendArgsWithRelativeTiming(
+        LocalizerArgs& args, const std::string& key, int relative_minutes
+    ) const = 0;
+    virtual Result* BuildActionParams(
+        const State& state, const DataProviderStoragePtr& storage, const Options& options
+    ) const = 0;
 
     struct Nested {
-        virtual Result&
-            BuildActionParams(const State& state, const DataProviderStoragePtr& storage, int mode) const = 0;
+        virtual Result& BuildActionParams(
+            const State& state, const DataProviderStoragePtr& storage, int mode
+        ) const = 0;
     };
 
     virtual Result CopyActionParams(const State& state, const DataProviderStoragePtr& storage, int mode) const = delete;
@@ -5494,10 +5500,11 @@ struct Value {
 };
 
 }
-#define FORMAT_QUALIFIED_PROTOTYPES(type)     \
-    detail::Value First(const type& value);   \
-    ::QualifiedMacroFunctions::detail::Value& \
-        operator<<(::QualifiedMacroFunctions::detail::Value& value, const type& arg);
+#define FORMAT_QUALIFIED_PROTOTYPES(type)                                \
+    detail::Value First(const type& value);                              \
+    ::QualifiedMacroFunctions::detail::Value& operator<<(                \
+        ::QualifiedMacroFunctions::detail::Value& value, const type& arg \
+    );
 #define FORMAT_QUALIFIED_SINGLE detail::Value First() { return {}; }
 #define FORMAT_QUALIFIED_SEQUENCE         \
     detail::Value Second() { return {}; } \

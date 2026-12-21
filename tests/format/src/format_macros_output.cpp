@@ -1506,16 +1506,16 @@
                                                                                                   \
     }
 
-#define UNIMPLEMENTED_METHOD(ReturnType, MethodName, RequestType)                                                     \
-    ReturnType                                                                                                        \
-        MethodName(const RequestType& /*request*/, const clients::eats_eaters::CommandControl& /*cc*/) const override \
-    {                                                                                                                 \
-        throw std::logic_error("not implemented");                                                                    \
-    }                                                                                                                 \
-    ::clients::codegen::ResponseFuture<ReturnType> Async##MethodName(                                                 \
-        const RequestType& /*request*/, const clients::eats_eaters::CommandControl& /*cc*/                            \
-    ) const override {                                                                                                \
-        throw std::logic_error("not implemented");                                                                    \
+#define UNIMPLEMENTED_METHOD(ReturnType, MethodName, RequestType)                          \
+    ReturnType MethodName(                                                                 \
+        const RequestType& /*request*/, const clients::eats_eaters::CommandControl& /*cc*/ \
+    ) const override {                                                                     \
+        throw std::logic_error("not implemented");                                         \
+    }                                                                                      \
+    ::clients::codegen::ResponseFuture<ReturnType> Async##MethodName(                      \
+        const RequestType& /*request*/, const clients::eats_eaters::CommandControl& /*cc*/ \
+    ) const override {                                                                     \
+        throw std::logic_error("not implemented");                                         \
     }
 
 #define NFIELD_FOR_EACH_SERVICE(XX)                                                                  \
@@ -3531,10 +3531,11 @@ this line is still inside the raw string)text"); \
     }                                         \
     void After();
 
-#define FORMAT_QUALIFIED_PROTOTYPES(type)     \
-    detail::Value First(const type& value);   \
-    ::QualifiedMacroFunctions::detail::Value& \
-        operator<<(::QualifiedMacroFunctions::detail::Value& value, const type& arg);
+#define FORMAT_QUALIFIED_PROTOTYPES(type)                                \
+    detail::Value First(const type& value);                              \
+    ::QualifiedMacroFunctions::detail::Value& operator<<(                \
+        ::QualifiedMacroFunctions::detail::Value& value, const type& arg \
+    );
 
 #define FORMAT_QUALIFIED_SINGLE detail::Value First() { return {}; }
 

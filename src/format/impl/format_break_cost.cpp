@@ -5,7 +5,6 @@
 #include <optional>
 
 #include "format/impl/format_break_model_inline_helpers.h"
-#include "format/impl/format_config.h"
 
 namespace {
 
@@ -181,23 +180,16 @@ void FormatBreakCostNormalizer::NormalizeCallablePrefix(FormatBreakNode& prefix,
 }
 
 void FormatBreakCostNormalizer::NormalizeFunctionSignature(
-    FormatBreakNode& signature,
-    FormatBreakNode& returnType,
-    const FormatBreakNode& declarator,
-    FunctionSignatureStyle style
+    FormatBreakNode& signature, FormatBreakNode& returnType, const FormatBreakNode& declarator
 ) {
     const std::optional<int> parameterDepth = FirstParameterListBreakDepth(declarator);
     if (!parameterDepth) {
         return;
     }
-    int competingDepth = *parameterDepth;
-    if (style == FunctionSignatureStyle::ParametersFirst) {
-        const int boundaryDepth = std::max(signature.structuralDepth, *parameterDepth + 1);
-        signature.breakCost += boundaryDepth - signature.structuralDepth;
-        signature.structuralDepth = boundaryDepth;
-        competingDepth = boundaryDepth;
-    }
-    NormalizePrefixBreakDepth(returnType, competingDepth);
+    const int boundaryDepth = std::max(signature.structuralDepth, *parameterDepth + 1);
+    signature.breakCost += boundaryDepth - signature.structuralDepth;
+    signature.structuralDepth = boundaryDepth;
+    NormalizePrefixBreakDepth(returnType, boundaryDepth);
 }
 
 void FormatBreakCostNormalizer::NormalizeNamedListPrefixes(

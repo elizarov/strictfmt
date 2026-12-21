@@ -20,5 +20,6 @@ enum class FormatDelimiterStackPolicy {
 // from an immutable model. No partitioning, costing, or output occurs here.
 // Emission preserves its stricter closing-blank-line boundary; solving retains
 // its existing recognition contract. Both reject separators and semantic lists.
-std::optional<FormatDelimiterStack>
-    CollectFormatDelimiterStack(const FormatBreakNode& node, FormatDelimiterStackPolicy policy);
+std::optional<FormatDelimiterStack> CollectFormatDelimiterStack(
+    const FormatBreakNode& node, FormatDelimiterStackPolicy policy
+);

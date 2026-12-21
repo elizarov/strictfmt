@@ -42,11 +42,6 @@ bool SaveMacroConfigurationSuggestions(
     std::string& error
 );
 
-enum class FunctionSignatureStyle {
-    Default,
-    ParametersFirst,
-};
-
 enum class ColonListStyle {
     Default,
     ForceBeforeComma,
@@ -59,7 +54,6 @@ struct FormatterConfig {
     int tabWidth = 4;
     int spacesBeforeTrailingComments = 2;
     bool compactFunctionBodies = true;
-    FunctionSignatureStyle functionSignatureStyle = FunctionSignatureStyle::Default;
     ColonListStyle colonListStyle = ColonListStyle::Default;
     std::string mainIncludeRegex = "(Test)?$";
     bool mainIncludeQuote = true;

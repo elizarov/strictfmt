@@ -138,7 +138,7 @@ target passes its resolved version to the Python harness, which requires
 - `tests/format/.cpp-format-colon-lists` owns the comma-first base-class and constructor initializer list configuration.
 - `tests/format/.cpp-format-expanded-functions` owns the golden configuration disabling compact bodies.
 - `tests/format/.cpp-format-expanded-colon-lists` combines disabled compact bodies with comma-first colon lists.
-- `tests/format/.cpp-format-parameters-first` owns the 60-column parameter-first function signature configuration.
+- `tests/format/.cpp-format-signatures` owns the 60-column function-signature golden configuration.
 - `tests/format/.cpp-format-trailing-comments` owns the single-space trailing-comment golden configuration.
 - `tests/format/.cpp-format-macro-roles` owns the configured formatting roles for
   the corpus also checked without macro configuration.
@@ -193,7 +193,7 @@ cannot express.
 - `tests/format/src/format_colon_lists_input.cpp` -> `tests/format/src/format_colon_lists_output.cpp`: forced comma-first base-class and constructor initializer lists, optional colon breaks for single items, comments, continued items, and preprocessor branches.
 - `tests/format/src/format_expanded_colon_lists_input.cpp` -> `tests/format/src/format_expanded_colon_lists_output.cpp`: expanded bodies combined with comma-first base-class and constructor initializer lists.
 - `tests/format/src/format_expanded_functions_input.cpp` -> `tests/format/src/format_expanded_functions_output.cpp`: expanded bodies, including empty constructors, functions, lambdas, statement arguments, control blocks, and type declarations.
-- `tests/format/src/format_parameters_first_input.cpp` -> `tests/format/src/format_parameters_first_output.cpp`: parameter-first signatures, long-prefix fallback, return-type cohesion, nested parameters, function pointers, qualifiers, and conditional compilation.
+- `tests/format/src/format_signatures_input.cpp` -> `tests/format/src/format_signatures_output.cpp`: parameter-first signatures, long-prefix fallback, return-type cohesion, nested parameters, function pointers, qualifiers, and conditional compilation.
 - `tests/format/src/format_trailing_comments_input.cpp` -> `tests/format/src/format_trailing_comments_output.cpp`: configured spacing before trailing comments, including namespace closers, alignment and continuations, directives, includes, and macros.
 - `tests/format/src/format_non_ascii_input.cpp` ->
   `tests/format/src/format_non_ascii_output.cpp`: UTF-8 identifiers, literals, comments, and grapheme-cluster widths.

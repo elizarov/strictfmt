@@ -62,9 +62,9 @@ FormatChoiceHistory::~FormatChoiceHistory() = default;
 FormatChoiceHistory::Handle FormatChoiceHistory::Concat(Handle left, Handle right) {
     return impl_->ConcatChoices(left, right);
 }
-FormatChoiceHistory::Handle
-    FormatChoiceHistory::AddChoice(Handle history, int nodeId, FormatBreakChoice choice, int indentLevel)
-{
+FormatChoiceHistory::Handle FormatChoiceHistory::AddChoice(
+    Handle history, int nodeId, FormatBreakChoice choice, int indentLevel
+) {
     return Concat(history, impl_->MakeChoice(nodeId, choice, indentLevel));
 }
 FormatChoiceHistory::Handle FormatChoiceHistory::AddAttachedOperator(Handle history, std::uint32_t sourceIndex) {

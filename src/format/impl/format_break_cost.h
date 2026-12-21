@@ -4,8 +4,6 @@
 
 #include "format/impl/format_break_model.h"
 
-enum class FunctionSignatureStyle;
-
 // Owns structural prefix surcharges and final subtree discounts; allocation and
 // initial raw depths stay with the builder. Normalize prefixes as they are built,
 // observe every completed delimiter, then finalize the whole model once before
@@ -15,10 +13,7 @@ class FormatBreakCostNormalizer {
 public:
     static void NormalizeCallablePrefix(FormatBreakNode& prefix, const FormatBreakNode& declarator);
     static void NormalizeFunctionSignature(
-        FormatBreakNode& signature,
-        FormatBreakNode& returnType,
-        const FormatBreakNode& declarator,
-        FunctionSignatureStyle style
+        FormatBreakNode& signature, FormatBreakNode& returnType, const FormatBreakNode& declarator
     );
     static void NormalizeNamedListPrefixes(
         std::span<FormatBreakNode* const> children, FormatBreakNode* qualification = nullptr

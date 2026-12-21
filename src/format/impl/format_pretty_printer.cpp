@@ -219,9 +219,9 @@ public:
         tabWidth_(std::max(1, config.tabWidth)),
         output_(indentWidth_, config.columnLimit, config.spacesBeforeTrailingComments) {}
 
-    std::unique_ptr<const FormatLayoutTree>
-        Plan(const std::vector<PrintToken>& tokens, size_t sourceSize, std::span<const SyntaxNode> syntaxNodes)
-    {
+    std::unique_ptr<const FormatLayoutTree> Plan(
+        const std::vector<PrintToken>& tokens, size_t sourceSize, std::span<const SyntaxNode> syntaxNodes
+    ) {
         activeTokens_ = &tokens;
         layoutTree_ = std::make_unique<FormatLayoutTree>(tokens, syntaxNodes, &config_);
         declarationLayout_ = std::make_unique<FormatDeclarationLayout>(tokens);
@@ -1282,9 +1282,9 @@ private:
         return !requiredDeclaredTypeTerminator;
     }
 
-    bool
-        ShouldPreserveSourceBlankLine(const PrintToken& token, const PrintToken* previous, const PrintToken* next) const
-    {
+    bool ShouldPreserveSourceBlankLine(
+        const PrintToken& token, const PrintToken* previous, const PrintToken* next
+    ) const {
         if (
             token.node == nullptr ||
             token.node->parent == nullptr ||

@@ -569,14 +569,18 @@ void CompactArgumentBodies() {
 }
 
 // Function signatures survive recursive pointer and reference wrappers.
-LongReturnType*
-    longer_function_name(int value);
-LongReturnType**
-    longe_function_name(int value);
-LongReturnType***
-    long_function_name(int value);
-LongReturnType**&
-    long_function_name(int value);
+LongReturnType* longer_function_name(
+    int value
+);
+LongReturnType** longe_function_name(
+    int value
+);
+LongReturnType*** long_function_name(
+    int value
+);
+LongReturnType**& long_function_name(
+    int value
+);
 Result<FirstType, SecondType>*
     LoadFirst(int first, int second);
 Result<FirstType, SecondType>**
@@ -750,8 +754,9 @@ struct ModifierMembers {
 
     __declspec(
         noinline
-    ) static LongReturnType
-        Modified(int value);
+    ) static LongReturnType Modified(
+        int value
+    );
 };
 
 // The enclosing list owns trailing expansion, independently of element syntax.

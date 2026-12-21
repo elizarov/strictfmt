@@ -8,9 +8,9 @@ FormatLayoutProgramBuilder::FormatLayoutProgramBuilder(
     int indentWidth, int columnLimit, int spacesBeforeTrailingComments
 ) : indentWidth_(std::max(1, indentWidth)), measure_(indentWidth_, columnLimit, spacesBeforeTrailingComments) {}
 
-FormatLayoutProgramBuilder::Scope
-    FormatLayoutProgramBuilder::TokenScope(const PrintToken& token, FormatLayoutOwnerId owner)
-{
+FormatLayoutProgramBuilder::Scope FormatLayoutProgramBuilder::TokenScope(
+    const PrintToken& token, FormatLayoutOwnerId owner
+) {
     PushOwner(owner);
     owner_.token = token.sourceIndex;
     return Scope(*this);
@@ -128,9 +128,9 @@ void FormatLayoutProgramBuilder::WriteAtIndent(std::string_view text, int indent
     measure_.WriteAtIndent(text, indent);
     TraceText(text, first);
 }
-void
-    FormatLayoutProgramBuilder::WriteMacroText(std::string_view text, std::span<const size_t> continuations, int indent)
-{
+void FormatLayoutProgramBuilder::WriteMacroText(
+    std::string_view text, std::span<const size_t> continuations, int indent
+) {
     Record({
         .kind = FormatLayoutCommandKind::WriteMacroText,
         .text = text,

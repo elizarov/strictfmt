@@ -504,19 +504,36 @@ struct Dependencies {
 };
 ```
 
-A function signature uses the same boundary between its return type and name. Split parameters may keep the return type and name together when the prefix fits.
+### Function Signatures
+
+Function signatures prefer expanding parameters before separating the return type from the function name.
 
 <!-- .cpp-format
 ColumnLimit: 40
 -->
 ```cpp
-Result
-    Load(const Input& input, int mode);
+Result Load(
+    const Input& input, int mode
+);
 auto ComputeLongResult() ->
     namespace_name::Result;
 ```
 
-Function-pointer aliases, typedefs, and declarations put a space between the return type and compact pointer declarator; long forms may break there before breaking inside the declarator.
+The return-type break happens when the combined prefix is too long, and indents the declarator one level:
+
+<!-- .cpp-format
+ColumnLimit: 60
+-->
+```cpp
+VeryLongNamespace::ResultWithAnIntentionallyLongName
+    BuildValue(
+        const Input& input, const Settings& settings
+    );
+```
+
+This is a [break-cost preference](#surcharges-and-discounts): avoiding overflow takes priority, and deeper breaks inside parameters may still favor separating the return type.
+
+Function-pointer aliases, typedefs, and declarations follow the same preference, with a space between the return type and pointer declarator.
 
 ```cpp
 using Callback = Result (*)(const Request&);
@@ -529,39 +546,11 @@ ColumnLimit: 40
 -->
 ```cpp
 struct Loader {
-    virtual Result
-        Load(int mode) const = 0;
+    virtual Result Load(
+        int mode
+    ) const = 0;
 };
 ```
-
-### Function Signature Style (Configurable)
-
-[`FunctionSignatureStyle`](config.md#cpp-format) defaults to `Default`, using the layout above. `ParametersFirst` prefers expanding the parameter list before separating the return type from the function name.
-
-<!-- .cpp-format
-ColumnLimit: 40
-FunctionSignatureStyle: ParametersFirst
--->
-```cpp
-Result Load(
-    const Input& input, int mode
-);
-```
-
-The return-type break remains available when the combined prefix is too long, and still indents the declarator one level:
-
-<!-- .cpp-format
-ColumnLimit: 60
-FunctionSignatureStyle: ParametersFirst
--->
-```cpp
-VeryLongNamespace::ResultWithAnIntentionallyLongName
-    BuildValue(
-        const Input& input, const Settings& settings
-    );
-```
-
-This is a [break-cost preference](#surcharges-and-discounts): avoiding overflow takes priority, and deeper breaks inside parameters may still favor separating the return type.
 
 ### Lambdas
 
@@ -744,24 +733,22 @@ Each adjustment changes only the effective costs of its specified decisions, nev
 
 `effective = raw + surcharge - discount`. A decision below is annotated `[raw + surcharge - discount = effective]`.
 
-A **callable-prefix surcharge** is the smallest amount that places the prefix's shallowest decision one level deeper than its parameter-list decision. For the generic-return signature `Vector<int> func(int a);`, it makes the return type's internal choice deeper than the parameter-list choice:
+A **signature-boundary surcharge** raises only the return-type/name decision to at least one level deeper than its parameter-list decision. A **callable-prefix surcharge** then places the prefix's shallowest decision one level deeper than that boundary; lambda prefixes use the parameter-list decision instead.
+
+For `Vector<int> func(int a);`, these surcharges prefer expanding parameters, then separating the return type, then breaking inside it:
 
 ```text
-0 * FunctionSignature [0 + 0 - 0 = 0]
+0 * FunctionSignature [0 + 5 - 0 = 5]
 1 ├─ - return-type Sequence
 2 │  ├─ - Token "Vector"
 2 │  └─ - TemplateArgumentList syntax
-3 │     └─ * Delimited(angle) "<int>" [3 + 2 - 0 = 5]
+3 │     └─ * Delimited(angle) "<int>" [3 + 3 - 0 = 6]
 1 └─ - declarator branch
 2    └─ - FunctionDeclarator Sequence
 3       ├─ - Token "func"
 3       └─ - ParameterList syntax
 4          └─ * Delimited(paren) "(int a)" [4 + 0 - 0 = 4]
 ```
-
-The angle list starts at raw depth 3 and the parameter list at 4. A surcharge of 2 moves the prefix's shallowest decision one level below the parameter decision, giving the angle list effective cost 5.
-
-With [`FunctionSignatureStyle: ParametersFirst`](#function-signature-style-configurable), a **signature-boundary surcharge** raises only the return-type/name decision to at least one level deeper than its parameter-list decision. The callable-prefix surcharge then places return-type decisions deeper than that boundary. In the example above, the signature boundary has effective cost 5 and the angle list 6; the parameter list stays at 4. Lambda prefixes retain the ordinary callable-prefix surcharge.
 
 A **name-prefix surcharge** similarly places name-internal decisions one level deeper than the attached list, including template arguments; the attached list is outside that surcharge, and chain links retain their expression depth. In the statement segment `make<int>(value);`, both lists start at raw depth 2:
 

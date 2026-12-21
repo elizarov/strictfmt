@@ -65,9 +65,9 @@ struct AlternativesMemoEntry {
 };
 
 template <typename Entry>
-std::uint8_t
-    IndexOlderStates(const Entry* head, int nodeId, std::unordered_map<MemoKey, const Entry*, MemoKeyHash>& index)
-{
+std::uint8_t IndexOlderStates(
+    const Entry* head, int nodeId, std::unordered_map<MemoKey, const Entry*, MemoKeyHash>& index
+) {
     // Small caches avoid hash storage. Promotion bounds every direct scan;
     // indexed caches keep only the newest entry outside the index.
     if (head == nullptr) {
@@ -329,9 +329,9 @@ private:
         head = &memoEntries_.back();
     }
 
-    const AlternativesMemoEntry*
-        FindMemoizedAlternatives(int nodeId, int column, int indentLevel, bool lineHasText) const
-    {
+    const AlternativesMemoEntry* FindMemoizedAlternatives(
+        int nodeId, int column, int indentLevel, bool lineHasText
+    ) const {
         const auto* head = alternativesMemoHeads_[static_cast<size_t>(nodeId)];
         if (head == nullptr) {
             return nullptr;
@@ -351,9 +351,9 @@ private:
         return found == olderAlternatives_.end() ? nullptr : found->second;
     }
 
-    std::span<const NodeResult>
-        StoreMemoizedAlternatives(int nodeId, int column, int indentLevel, bool lineHasText, NodeResults results)
-    {
+    std::span<const NodeResult> StoreMemoizedAlternatives(
+        int nodeId, int column, int indentLevel, bool lineHasText, NodeResults results
+    ) {
         // Memoized frontiers never change size. Keep only their live candidates in the solver arena;
         // mutable enumeration retains its inline storage, and recursive solves cannot invalidate these spans.
         AlternativesMemoEntry*& head = alternativesMemoHeads_[static_cast<size_t>(nodeId)];
@@ -372,9 +372,9 @@ private:
         return head->results;
     }
 
-    std::span<const NodeResult>
-        SolveAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    std::span<const NodeResult> SolveAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         if (const AlternativesMemoEntry* found = FindMemoizedAlternatives(node.id, column, indentLevel, lineHasText)) {
             return found->results;
         }
@@ -602,9 +602,9 @@ private:
         return current;
     }
 
-    static void
-        AppendSequenceChildren(std::span<FormatBreakNode* const> children, std::vector<const FormatBreakNode*>& output)
-    {
+    static void AppendSequenceChildren(
+        std::span<FormatBreakNode* const> children, std::vector<const FormatBreakNode*>& output
+    ) {
         for (const FormatBreakNode* child : children) {
             if (!child) {
                 continue;
@@ -693,9 +693,9 @@ private:
         return alternatives;
     }
 
-    NodeResult
-        SolveListItemWithSuffix(const FormatBreakListItem& listItem, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResult SolveListItemWithSuffix(
+        const FormatBreakListItem& listItem, int column, int indentLevel, bool lineHasText
+    ) {
         if (listItem.node != nullptr) {
             std::optional<NodeResult> compact =
                 SolveCompactPhysicalLine(*listItem.node, column, indentLevel, lineHasText, true);
@@ -755,9 +755,9 @@ private:
         return best;
     }
 
-    const DelimiterStackPartitionPath*
-        ExtendDelimiterStackPartitionPath(const DelimiterStackPartitionPath* previous, size_t runStart)
-    {
+    const DelimiterStackPartitionPath* ExtendDelimiterStackPartitionPath(
+        const DelimiterStackPartitionPath* previous, size_t runStart
+    ) {
         delimiterStackPartitionPathArena_.push_back({.previous = previous, .runStart = runStart});
         return &delimiterStackPartitionPathArena_.back();
     }
@@ -813,9 +813,9 @@ private:
         return compact.endLineHasText && compact.endColumn > config_.columnLimit;
     }
 
-    std::optional<NodeResult>
-        SolveCompactOneLine(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText) const
-    {
+    std::optional<NodeResult> SolveCompactOneLine(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) const {
         return SolveCompactPhysicalLine(node, column, indentLevel, lineHasText, true);
     }
 
@@ -934,9 +934,9 @@ private:
         }
     }
 
-    NodeResults
-        SolveDelimitedInlineItems(const FormatBreakNode& node, const NodeResult& result, bool singleLineList = false)
-    {
+    NodeResults SolveDelimitedInlineItems(
+        const FormatBreakNode& node, const NodeResult& result, bool singleLineList = false
+    ) {
         NodeResults current{result};
         for (size_t index = 0; index < node.items.size(); ++index) {
             const FormatBreakListItem& listItem = node.items[index];
@@ -998,9 +998,9 @@ private:
         return current;
     }
 
-    NodeResults
-        SolveDelimitedCompactAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolveDelimitedCompactAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResult
             result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
         AppendToken(result, node.children[0]->token);
@@ -1034,9 +1034,9 @@ private:
         return alternatives;
     }
 
-    NodeResults
-        SolveDelimitedPackedAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolveDelimitedPackedAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         if (
             node.forceSplit ||
             node.items.size() < 2 ||
@@ -1904,9 +1904,9 @@ private:
         return !sequenceChildren.empty() && TrailingBodyHeaderHeaderHasSelectedBreak(*sequenceChildren.back(), result);
     }
 
-    NodeResults
-        SolvePrefixListCompactAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolvePrefixListCompactAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         if (node.prefixListRequiresBreak) {
             return {};
         }
@@ -1965,9 +1965,9 @@ private:
         return result;
     }
 
-    NodeResults
-        SolvePrefixListSplitAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolvePrefixListSplitAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResult
             result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
         AddChoice(result, node.id, FormatBreakChoice::Split, indentLevel);
@@ -2328,9 +2328,9 @@ private:
         return best;
     }
 
-    NodeResults
-        SolveFunctionSignatureAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolveFunctionSignatureAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResults alternatives;
         for (NodeResult compact : SolveFunctionSignatureCompactAlternatives(node, column, indentLevel, lineHasText)) {
             alternatives.push_back(std::move(compact));
@@ -2359,18 +2359,18 @@ private:
         return Better(split, best) ? split : best;
     }
 
-    static bool
-        ExpandedBodyHeaderNeedsDetachedBody(const FormatBreakNode& node, const NodeResult& header, int ownerIndentLevel)
-    {
+    static bool ExpandedBodyHeaderNeedsDetachedBody(
+        const FormatBreakNode& node, const NodeResult& header, int ownerIndentLevel
+    ) {
         return node.bodyHeaderDetachBodyAfterExpandedHeader &&
             header.valid &&
             (header.extraLines > 0 || node.continuedBodyHeaderOwnerIndent.has_value()) &&
             header.endIndentLevel == node.continuedBodyHeaderOwnerIndent.value_or(ownerIndentLevel) + 1;
     }
 
-    NodeResults
-        SolveBodyHeaderCompactAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolveBodyHeaderCompactAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         if (node.children.size() < 2 || node.bodyHeaderRequiresDetachedBody) {
             return {};
         }
@@ -2619,9 +2619,9 @@ private:
         return false;
     }
 
-    NodeResults
-        SolveChainCompactAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolveChainCompactAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         if (node.forceSplit || node.chainStartsWithOperator) {
             return {};
         }
@@ -2916,9 +2916,9 @@ private:
         return result;
     }
 
-    NodeResult
-        SolveCallApplicationCompactTail(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResult SolveCallApplicationCompactTail(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResult
             result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
         AddChoice(result, node.id, FormatBreakChoice::CallCompactTail, indentLevel);
@@ -3076,9 +3076,9 @@ private:
         return best;
     }
 
-    NodeResults
-        SolveTernaryChainSplitAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolveTernaryChainSplitAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         const int splitBaseIndent = node.requiredChainBreakBaseIndent.value_or(indentLevel);
         NodeResult
             result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
@@ -3369,9 +3369,9 @@ std::vector<const FormatBreakNode*> ReachableLayoutNodes(const FormatBreakModel&
 }
 
 // Copy only mutable layout collections. Syntax, source tokens and string spellings remain immutable and shared.
-FormatBreakModel
-    CopyCommaLayoutModel(const FormatBreakModel& source, std::span<const FormatBreakNode* const> sourceNodes)
-{
+FormatBreakModel CopyCommaLayoutModel(
+    const FormatBreakModel& source, std::span<const FormatBreakNode* const> sourceNodes
+) {
     FormatBreakModel result(nullptr);
     result.nodeIdCount = source.NodeIdCount();
     result.hasLayoutChoice = source.hasLayoutChoice;

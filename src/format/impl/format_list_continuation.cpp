@@ -153,9 +153,9 @@ struct FormatListContinuation::Impl {
             std::nullopt;
     }
 
-    const SyntaxNode*
-        FindPendingOpeningDelimiterFor(const SyntaxNode* list, std::span<const PrintToken> pendingTokens_) const
-    {
+    const SyntaxNode* FindPendingOpeningDelimiterFor(
+        const SyntaxNode* list, std::span<const PrintToken> pendingTokens_
+    ) const {
         for (auto token = pendingTokens_.rbegin(); token != pendingTokens_.rend(); ++token) {
             if (
                 token->kind == PrintTokenKind::Known &&
@@ -169,9 +169,9 @@ struct FormatListContinuation::Impl {
         return nullptr;
     }
 
-    std::optional<size_t>
-        FindFutureClosingDelimiterFor(const SyntaxNode* list, SyntaxNodeKind openKind, size_t currentTokenIndex_) const
-    {
+    std::optional<size_t> FindFutureClosingDelimiterFor(
+        const SyntaxNode* list, SyntaxNodeKind openKind, size_t currentTokenIndex_
+    ) const {
         const SyntaxNodeKind closeKind = MatchingListCloseToken(openKind);
         if (closeKind == SyntaxNodeKind::Unknown) {
             return std::nullopt;
@@ -443,9 +443,9 @@ struct FormatListContinuation::Impl {
         }
         return context->itemIndent;
     }
-    std::optional<FormatListContinuationBreak>
-        BoundaryFor(const PrintToken& token, FormatListContinuationKind kind) const
-    {
+    std::optional<FormatListContinuationBreak> BoundaryFor(
+        const PrintToken& token, FormatListContinuationKind kind
+    ) const {
         if (kind == FormatListContinuationKind::Preprocessor) {
             const PreprocessorSplitListContext* context = ActivePreprocessorSplitListContextFor(token);
             if (context == nullptr) {
@@ -493,9 +493,9 @@ FormatListContinuation::FormatListContinuation(FormatLayoutTree& tree, const For
 FormatListContinuation::~FormatListContinuation() = default;
 const FormatLayoutRegionContext* FormatListContinuation::PlanBlock(size_t index) { return impl_->PlanBlock(index); }
 std::optional<int> FormatListContinuation::ResolveBlock() { return impl_->ResolveBlock(); }
-const FormatLayoutRegionContext*
-    FormatListContinuation::PlanPreprocessor(size_t index, std::span<const PrintToken> pending, int itemIndent)
-{
+const FormatLayoutRegionContext* FormatListContinuation::PlanPreprocessor(
+    size_t index, std::span<const PrintToken> pending, int itemIndent
+) {
     return impl_->PlanPreprocessor(index, pending, itemIndent);
 }
 int FormatListContinuation::ResolvePreprocessor() { return impl_->ResolvePreprocessor(); }
@@ -509,9 +509,9 @@ std::optional<int> FormatListContinuation::PreprocessorIndent(const PrintToken& 
     return impl_->PreprocessorIndent(token);
 }
 bool FormatListContinuation::IsConditionalList(size_t index) const { return impl_->IsConditionalList(index); }
-std::optional<FormatListContinuationBreak>
-    FormatListContinuation::BoundaryFor(const PrintToken& token, FormatListContinuationKind kind) const
-{
+std::optional<FormatListContinuationBreak> FormatListContinuation::BoundaryFor(
+    const PrintToken& token, FormatListContinuationKind kind
+) const {
     return impl_->BoundaryFor(token, kind);
 }
 bool FormatListContinuation::ContinuesList(const PrintToken& token) const { return impl_->ContinuesList(token); }

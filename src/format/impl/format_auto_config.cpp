@@ -266,9 +266,9 @@ bool Has(const FormatterConfig& config, const Category& category, std::string_vi
 
 // Candidates are identifiers around a recovery boundary or enclosing an error.
 // Their spelling, capitalization, and project are deliberately irrelevant.
-std::vector<size_t>
-    Candidates(const std::vector<Token>& tokens, const std::vector<Problem>& problems, std::string_view source)
-{
+std::vector<size_t> Candidates(
+    const std::vector<Token>& tokens, const std::vector<Problem>& problems, std::string_view source
+) {
     std::set<size_t> selected;
     for (const auto& problem : problems) {
         auto it = std::lower_bound(tokens.begin(), tokens.end(), problem.start, [](const Token& token, size_t start) {

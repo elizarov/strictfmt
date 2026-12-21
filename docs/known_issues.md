@@ -8,7 +8,6 @@ This document tracks known limitations and planned work.
 - [Conditional leading commas (CONDITIONAL_LEADING_COMMAS)](#conditional-leading-commas-conditional_leading_commas)
 - [Empty branch attachment (EMPTY_BRANCH_ATTACHMENT)](#empty-branch-attachment-empty_branch_attachment)
 - [Detached keywords (DETACHED_KEYWORDS)](#detached-keywords-detached_keywords)
-- [Function declarator indentation (DECLARATOR_INDENTATION)](#function-declarator-indentation-declarator_indentation)
 - [Nested sequence indentation (SEQUENCE_INDENTATION)](#nested-sequence-indentation-sequence_indentation)
 
 ## Numeric table row grouping (TABLE_ROW_GROUPING)
@@ -169,41 +168,6 @@ auto f() {
     return MakeValue(
         first_argument, second_argument, mode
     );
-}
-```
-
-## Function declarator indentation (DECLARATOR_INDENTATION)
-
-Current behavior: Long function signatures may split after the return type, leaving the function name indented on the next line.
-
-Open question: Keep this default or prefer wrapping parameters with [`FunctionSignatureStyle: ParametersFirst`](format.md#function-signature-style-configurable)?
-
-Current formatting (60-column limit):
-
-<!-- .cpp-format
-ColumnLimit: 60
--->
-```cpp
-Result
-    BuildValue(const Input& input, const Settings& settings)
-{
-    Check(input);
-    return Convert(input, settings);
-}
-```
-
-With `FunctionSignatureStyle: ParametersFirst` (60-column limit):
-
-<!-- .cpp-format
-ColumnLimit: 60
-FunctionSignatureStyle: ParametersFirst
--->
-```cpp
-Result BuildValue(
-    const Input& input, const Settings& settings
-) {
-    Check(input);
-    return Convert(input, settings);
 }
 ```
 

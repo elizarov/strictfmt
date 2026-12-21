@@ -160,10 +160,11 @@ void f20(
         a, b
     )
 );
-void
-    f21(T x = {
+void f21(
+    T x = {
         a, b, c
-    });
+    }
+);
 void f22(
     int x =
         /*d*/ y
@@ -553,9 +554,9 @@ void f() {
 }
 
 // nested declarators, aliases, and deduction guides share trailing-return syntax
-auto
-    (*f())() ->
-        ns::R;
+auto (
+    *f()
+)() -> ns::R;
 
 using F =
     auto (

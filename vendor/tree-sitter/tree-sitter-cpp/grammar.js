@@ -2449,17 +2449,21 @@ module.exports = grammar(C, {
         field('value', choice($._braced_initializer_value, $.expression)),
       ),
       seq(
+        field('declarator', $._parenthesized_initializer_declarator),
+        field('value', $.argument_list),
+      ),
+      seq(
         field('declarator', $._declarator),
-        field('value', choice(
-          $.argument_list,
-          $._braced_initializer_value,
-        )),
+        field('value', $._braced_initializer_value),
       ),
       prec(PREC.CALL + 2, seq(
         field('declarator', $.identifier),
         field('value', $.macro_initializer),
       )),
     ),
+
+    // Prefer a function declaration before ambiguous arguments are explored.
+    _parenthesized_initializer_declarator: $ => prec.dynamic(-1, $._declarator),
 
     macro_initializer: $ => $.expression_continuation_macro,
 

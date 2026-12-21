@@ -34,16 +34,18 @@ public:
     bool UsesLeadingSeparators(const SyntaxNode* list) const;
     std::optional<int> SelectedItemIndent(const SyntaxNode* list) const;
     std::optional<int> ResolveBlock();
-    const FormatLayoutRegionContext*
-        PlanPreprocessor(size_t index, std::span<const PrintToken> pending, int itemIndent);
+    const FormatLayoutRegionContext* PlanPreprocessor(
+        size_t index, std::span<const PrintToken> pending, int itemIndent
+    );
     int ResolvePreprocessor();
     void RecordSelectedHeader(const SyntaxNode* list, int headerIndent);
     std::optional<int> BeginSelectedList(const SyntaxNode* list, const SyntaxNode* close);
     std::optional<int> PreprocessorIndent(const PrintToken& token) const;
     bool IsConditionalList(size_t index) const;
 
-    std::optional<FormatListContinuationBreak>
-        BoundaryFor(const PrintToken& token, FormatListContinuationKind kind) const;
+    std::optional<FormatListContinuationBreak> BoundaryFor(
+        const PrintToken& token, FormatListContinuationKind kind
+    ) const;
     bool ContinuesList(const PrintToken& token) const;
     std::optional<int> AfterBlock(const PrintToken& token, const PrintToken* next) const;
 

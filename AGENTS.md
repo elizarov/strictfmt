@@ -2,6 +2,8 @@
 
 Keep docs consistent with code in the same change. Specify each rule once, concisely and generally, in its owning document; implement it once. Do not expand the spec for fixes covered by existing rules.
 
+State current behavior directly in the present tense. Omit historical framing and unnecessary language about availability or possibility, such as "remains available", "still", and "now". Keep "may" where it expresses a genuine conditional choice.
+
 References to all docs and their ownership areas; read them only when needed for the task at hand:
 
 - `README.md`: project overview, goals, and doc links.
