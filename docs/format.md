@@ -768,6 +768,8 @@ For `Vector<int> func(int a);`, these surcharges prefer expanding parameters, th
 4          └─ * Delimited(paren) "(int a)" [4 + 0 - 0 = 4]
 ```
 
+A **callable-body surcharge** places an optional break before a function or lambda's opening `{` one level deeper than its parameter-list decision, preferring parameter expansion when the brace would overflow the signature line. Required brace detachment after an expanded header keeps its original cost.
+
 A **name-prefix surcharge** similarly places name-internal decisions one level deeper than the attached list, including template arguments; the attached list is outside that surcharge, and chain links retain their expression depth. In the statement segment `make<int>(value);`, both lists start at raw depth 2:
 
 ```text

@@ -2259,24 +2259,25 @@
                                                                                                          \
     inline const ::utils::statistics::MetricTag<p_module> p_variable{mda::metrics::CreateMetricPath(p_tag)};
 
-#define I_MDA_GENERATE_BASE_METRIC_STRUCT(p_module, p_seq)                                                            \
-    struct p_module {                                                                                                 \
-        I_MDA_METRICS_DEFINE_FIELDS(p_seq)                                                                            \
-    };                                                                                                                \
-                                                                                                                      \
-    [[maybe_unused]] inline void p_module##_DumpMetricImpl(::utils::statistics::Writer& writer, const p_module& stat) \
-    {                                                                                                                 \
-        I_MDA_METRICS_GENERATE_DUMPING(p_seq)                                                                         \
-    }                                                                                                                 \
-                                                                                                                      \
-    [[maybe_unused]] inline void p_module##_ResetMetricImpl(p_module& stat) {                                         \
-        I_MDA_METRICS_GENERATE_RESETTING(p_seq)                                                                       \
-    }                                                                                                                 \
-                                                                                                                      \
-    [[maybe_unused]] inline void DumpMetric(::utils::statistics::Writer& writer, const p_module& stat) {              \
-        p_module##_DumpMetricImpl(writer, stat);                                                                      \
-    }                                                                                                                 \
-                                                                                                                      \
+#define I_MDA_GENERATE_BASE_METRIC_STRUCT(p_module, p_seq)                                               \
+    struct p_module {                                                                                    \
+        I_MDA_METRICS_DEFINE_FIELDS(p_seq)                                                               \
+    };                                                                                                   \
+                                                                                                         \
+    [[maybe_unused]] inline void p_module##_DumpMetricImpl(                                              \
+        ::utils::statistics::Writer& writer, const p_module& stat                                        \
+    ) {                                                                                                  \
+        I_MDA_METRICS_GENERATE_DUMPING(p_seq)                                                            \
+    }                                                                                                    \
+                                                                                                         \
+    [[maybe_unused]] inline void p_module##_ResetMetricImpl(p_module& stat) {                            \
+        I_MDA_METRICS_GENERATE_RESETTING(p_seq)                                                          \
+    }                                                                                                    \
+                                                                                                         \
+    [[maybe_unused]] inline void DumpMetric(::utils::statistics::Writer& writer, const p_module& stat) { \
+        p_module##_DumpMetricImpl(writer, stat);                                                         \
+    }                                                                                                    \
+                                                                                                         \
     [[maybe_unused]] inline void ResetMetric(p_module& stat) { p_module##_ResetMetricImpl(stat); }
 
 #define I_MDA_CREATE_INHERITED_METRIC_STRUCT(p_base_module, p_module)                                    \

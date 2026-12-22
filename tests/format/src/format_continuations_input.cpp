@@ -382,7 +382,7 @@ Use("123456789012345" /* "quoted" */ "678901234567890123");
 }
 #define MESSAGE "123456789012345" "678901234567890123"
 
-// An opening-brace comment can wrap without expanding the header.
+// Opening-brace comments follow the callable-body boundary preference.
 void CallObjectSerialize(Value* p) { // highest priority
 Run();
 }

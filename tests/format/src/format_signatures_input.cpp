@@ -86,3 +86,40 @@ void AmbiguousDeclarations() {
     ));
     ValueType initialized(state, New<Element>(), (Context(Stamp(now))));
 }
+
+// At the width boundary, expand parameters before detaching the opening brace.
+int FunctionWithExactlySixtyCharacterSignature(int inputs) { Work(); return inputs; }
+int FunctionWithExactlySixtyCharacterSignature(int request) { Work(); return request; }
+int FunctionWithExactlySixtyCharacterSignature(int argument) { Work(); return argument; }
+int FunctionWithExactlySixtyCharacterSignature(int arguments) { Work(); return arguments; }
+int FunctionWithExactlySixtyCharacterSignature(int argument) { return argument; }
+int FunctionWithExactlySixtyCharacterSignature(int argument) {}
+int FunctionWithExactlySixtyCharacterSignature(int argument) {
+// A mandatory body boundary does not change the header preference.
+return argument;
+}
+struct WidthBoundary {
+int FunctionWithExactlySixtyCharacterSignature(int data) { Work(); return data; }
+WidthBoundary(int first, int second, int third, int final) { Work(); Work(); }
+};
+
+// Function qualifiers and lambda headers follow the same preference.
+int FunctionWithAQualifiedSignature(int value) noexcept(true) { Work(); return value; }
+auto lambda = [](int first, int second, int third, int fourth) { Work(); return first; };
+void RegisterBoundary() { Visit([](int first, int second, int third, int fourth) { Work(); return first; }); }
+
+// Parameters in captures and return types do not belong to the enclosing callable.
+auto captured = [callback = [](int value) { return value; }](int first, int second) { Work(); return first; };
+decltype(Build([](int value) { return value; })) WithReturnLambda(int first, int second) { Work(); return first; }
+
+// Empty parameter lists retain the brace-break fallback; long parameters wrap internally.
+int FunctionWithAnExactlySixtyCharacterSignatureWithoutArgs() { Work(); return 0; }
+int F(AnAtomicParameterTypeThatIsTooLongToFitOnASplitLine value) { Work(); return 0; }
+
+// Mandatory boundaries preserve the preference across projections and macros.
+int ConditionalWidthBoundary(int first,
+#if MODE
+int second,
+#endif
+int final) { Work(); return 0; }
+#define DEFINE_WIDTH_BOUNDARY() int FunctionWithExactlySixtyCharacterSignature(int argument) { Work(); return argument; }

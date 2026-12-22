@@ -196,8 +196,9 @@ public:
     DialogRedrawScope& operator=(const DialogRedrawScope&) = delete;
 };
 
-__declspec(noinline) bool DashboardController::FinishConfigMutation(DashboardShellHost& shell, bool refreshThemedIcons)
-{
+__declspec(noinline) bool DashboardController::FinishConfigMutation(
+    DashboardShellHost& shell, bool refreshThemedIcons
+) {
     return refreshThemedIcons;
 }
 
@@ -586,8 +587,9 @@ struct RuntimeConfigFieldDescriptor {
 bool RuntimeConfigFieldEquals(const RuntimeConfigFieldDescriptor& field, const void* owner, const void* compareOwner);
 std::span<const RuntimeConfigSectionDescriptor> RuntimeConfigSectionDescriptors();
 
-std::vector<std::string> ParseIndentedStringList(const std::vector<ConfigLine>& lines, size_t& index, int parentIndent)
-{
+std::vector<std::string> ParseIndentedStringList(
+    const std::vector<ConfigLine>& lines, size_t& index, int parentIndent
+) {
     return {};
 }
 
@@ -1275,8 +1277,8 @@ CrossBlockInitializerList::CrossBlockInitializerList(const Dependencies& deps, c
     following_initializer_with_long_name_(deps.following),
     final_initializer_(deps.final) {}
 
-StringColumn::StringColumn(ColumnRef column) : ClickhouseColumn{impl::GetTypedColumn<StringColumn, NativeTyp>(column)}
-{}
+StringColumn::StringColumn(ColumnRef column) :
+    ClickhouseColumn{impl::GetTypedColumn<StringColumn, NativeTyp>(column)} {}
 
 struct OverflowDeclaration {
     FunctionPtr
@@ -5063,8 +5065,9 @@ void BlockHeaderComment() { /* explanation */
 
 struct Serialization {
     template <class T, typename = decltype(std::declval<T*>()->T::operator&(std::declval<IBinSaver&>()))>
-    void CallObjectSerialize(T* p, NBinSaverInternals::TOverloadPriority<2>)
-    {  // highest priority - will be resolved first if enabled
+    void CallObjectSerialize(
+        T* p, NBinSaverInternals::TOverloadPriority<2>
+    ) {  // highest priority - will be resolved first if enabled
         p->T::operator&(*this);
     }
 };

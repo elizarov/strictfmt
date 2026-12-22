@@ -242,7 +242,8 @@ void Run() {
             FirstParameter first,
             SecondParameter second,
             ThirdParameter third
-        ) -> VeryLongReturnType
+        ) ->
+            VeryLongReturnType
         {  // body
             Check();
             Done();
@@ -970,21 +971,25 @@ void StringBoundaryComments() {
     "123456789012345" /* no-join */ \
         "678901234567890123"
 
-// An opening-brace comment can wrap without expanding the header.
-void CallObjectSerialize(Value* p)
-{  // highest priority
+// Opening-brace comments follow the callable-body boundary preference.
+void CallObjectSerialize(
+    Value* p
+) {  // highest priority
     Run();
 }
-void MovedHeaderComment(Value* p)
-{  // highest priority
+void MovedHeaderComment(
+    Value* p
+) {  // highest priority
     Run();
 }
-void BlockBraceComment(Value* p)
-{ /* highest priority */
+void BlockBraceComment(
+    Value* p
+) { /* highest priority */
     Run();
 }
-void InlineHeaderComment(Value* p)
-{ /* first */ /* second */
+void InlineHeaderComment(
+    Value* p
+) { /* first */ /* second */
     Run();
 }
 void InlineBraceComments()
@@ -997,12 +1002,14 @@ void Fits() {  // short
 
 struct CommentedBody : Base
 {  // highest priority
-    CommentedBody() : Base()
+    CommentedBody() :
+        Base()
     {  // constructor
         Run();
     }
-    void Method(Value* p) const
-    {  // highest priority
+    void Method(
+        Value* p
+    ) const {  // highest priority
         Run();
     }
 };
@@ -1015,10 +1022,13 @@ void CommentedControl() {
     {  // lower priority
         Wait();
     }
-    Use([](Value* p)
-    {  // highest priority
-        Run();
-    });
+    Use(
+        [](
+            Value* p
+        ) {  // highest priority
+            Run();
+        }
+    );
 }
 namespace CommentedNamespace
 {  // highest priority
@@ -1033,22 +1043,26 @@ void Run();
 }
 
 // The brace boundary is outside the header, including its return type.
-void HeaderFitsButBraceDoesNot(Value* p)
-{
+void HeaderFitsButBraceDoesNot(
+    Value* p
+) {
     Check();
     Run();
 }
-void FitsWithoutBrace(Value* parameter)
-{
+void FitsWithoutBrace(
+    Value* parameter
+) {
     Run();
 }
-void EmptyBodyAtTheWidthLimit(Value* p)
-{}
+void EmptyBodyAtTheWidthLimit(
+    Value* p
+) {}
 
 struct FitsWithoutBrace : VeryLongBase2
 {
-    void MemberFitsWithoutBrace(int pp)
-    {
+    void MemberFitsWithoutBrace(
+        int pp
+    ) {
         Check();
         Run();
     }

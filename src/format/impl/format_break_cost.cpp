@@ -35,13 +35,26 @@ std::optional<int> MinimumStructuralBreakDepth(const FormatBreakNode& node) {
     return result;
 }
 
-std::optional<int> FirstParameterListBreakDepth(const FormatBreakNode& node) {
+bool ParameterListBelongsToCallable(const PrintToken& open, const SyntaxNode& callable) {
+    const SyntaxNode* parameterList = open.node == nullptr ? nullptr : open.node->parent;
+    if (parameterList == nullptr) {
+        return false;
+    }
+    const SyntaxNode* declarator = parameterList;
+    while (declarator->parent != nullptr && declarator->parent->isDeclarator) {
+        declarator = declarator->parent;
+    }
+    return declarator->parent == &callable;
+}
+
+std::optional<int> FirstParameterListBreakDepth(const FormatBreakNode& node, const SyntaxNode* callable = nullptr) {
     if (node.kind == FormatBreakNodeKind::Delimited && !node.children.empty()) {
         const FormatBreakNode* open = node.children.front();
         if (
             open != nullptr &&
             open->kind == FormatBreakNodeKind::Token &&
-            FormatBreakTokenValue(open->token).parentKind == SyntaxNodeKind::ParameterList
+            FormatBreakTokenValue(open->token).parentKind == SyntaxNodeKind::ParameterList &&
+            (callable == nullptr || ParameterListBelongsToCallable(FormatBreakTokenValue(open->token), *callable))
         ) {
             return node.structuralDepth;
         }
@@ -50,7 +63,7 @@ std::optional<int> FirstParameterListBreakDepth(const FormatBreakNode& node) {
         if (child == nullptr) {
             continue;
         }
-        if (std::optional<int> depth = FirstParameterListBreakDepth(*child)) {
+        if (std::optional<int> depth = FirstParameterListBreakDepth(*child, callable)) {
             return depth;
         }
     }
@@ -58,7 +71,7 @@ std::optional<int> FirstParameterListBreakDepth(const FormatBreakNode& node) {
         if (item.node == nullptr) {
             continue;
         }
-        if (std::optional<int> depth = FirstParameterListBreakDepth(*item.node)) {
+        if (std::optional<int> depth = FirstParameterListBreakDepth(*item.node, callable)) {
             return depth;
         }
     }
@@ -66,7 +79,7 @@ std::optional<int> FirstParameterListBreakDepth(const FormatBreakNode& node) {
         if (operand == nullptr) {
             continue;
         }
-        if (std::optional<int> depth = FirstParameterListBreakDepth(*operand)) {
+        if (std::optional<int> depth = FirstParameterListBreakDepth(*operand, callable)) {
             return depth;
         }
     }
@@ -190,6 +203,23 @@ void FormatBreakCostNormalizer::NormalizeFunctionSignature(
     signature.breakCost += boundaryDepth - signature.structuralDepth;
     signature.structuralDepth = boundaryDepth;
     NormalizePrefixBreakDepth(returnType, boundaryDepth);
+}
+
+void FormatBreakCostNormalizer::NormalizeCallableBodyBoundary(FormatBreakNode& boundary) {
+    const SyntaxNode* callable = boundary.bodySyntax == nullptr ? nullptr : boundary.bodySyntax->parent;
+    if (
+        callable == nullptr ||
+        (callable->kind != SyntaxNodeKind::FunctionDefinition && callable->kind != SyntaxNodeKind::LambdaExpression)
+    ) {
+        return;
+    }
+    const std::optional<int> parameterDepth = FirstParameterListBreakDepth(*boundary.children.front(), callable);
+    if (parameterDepth) {
+        const int boundaryDepth = std::max(boundary.structuralDepth, *parameterDepth + 1);
+        boundary.bodyHeaderOptionalBreakSurcharge = boundaryDepth - boundary.structuralDepth;
+        boundary.breakCost += boundary.bodyHeaderOptionalBreakSurcharge;
+        boundary.structuralDepth = boundaryDepth;
+    }
 }
 
 void FormatBreakCostNormalizer::NormalizeNamedListPrefixes(

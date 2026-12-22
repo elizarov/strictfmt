@@ -516,8 +516,8 @@ auto f() ->
 
 // lambdas share the arrow break and body-header rules
 auto a =
-    []() -> R
-    {};
+    []() ->
+        R {};
 
 auto b =
     []() ->
@@ -729,18 +729,21 @@ void F(int x) {
     A();
     B();
 }
-void Ff(int x)
-{
+void Ff(
+    int x
+) {
     A();
     B();
 }
-void Fff(int x)
-{
+void Fff(
+    int x
+) {
     A();
     B();
 }
-int Foo(int x)
-{
+int Foo(
+    int x
+) {
     return x;
 }
 

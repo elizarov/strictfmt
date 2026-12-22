@@ -90,6 +90,7 @@ struct FormatBreakNodeData {
     int rawDepth = 0;
     int structuralDepth = 0;
     int breakCost = 0;
+    int bodyHeaderOptionalBreakSurcharge = 0;
     const SyntaxNode* syntaxOwner = nullptr;
     const FormatBreakNode* origin = nullptr;
     FormatBreakToken token;

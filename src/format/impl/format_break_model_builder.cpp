@@ -1416,8 +1416,9 @@ private:
         return prefix;
     }
 
-    FormatBreakNode* BuildDetachedTemplateDeclaration(FormatBreakNode* prefix, FormatBreakNode* declaration, int depth)
-    {
+    FormatBreakNode* BuildDetachedTemplateDeclaration(
+        FormatBreakNode* prefix, FormatBreakNode* declaration, int depth
+    ) {
         if (prefix == nullptr || declaration == nullptr) {
             return nullptr;
         }
@@ -1598,6 +1599,7 @@ private:
         result->bodyHeaderDetachBodyAfterExpandedHeader =
             (config_ != nullptr && !config_->compactFunctionBodies) || !IsEmptyCompoundBlock(bodyNode);
         result->children = StoreNodePointers({header, body});
+        FormatBreakCostNormalizer::NormalizeCallableBodyBoundary(*result);
         return result;
     }
 
@@ -3062,8 +3064,9 @@ private:
         return BuildBinaryOrAssignmentExpression(node, depth);
     }
 
-    FormatBreakNode* BuildDelimitedAssignmentItem(const ConstSyntaxChildList& children, int depth, bool typedDeclarator)
-    {
+    FormatBreakNode* BuildDelimitedAssignmentItem(
+        const ConstSyntaxChildList& children, int depth, bool typedDeclarator
+    ) {
         std::optional<size_t> operatorIndex;
         std::optional<FormatBreakToken> op;
         for (size_t index = 0; index < children.size(); ++index) {

@@ -554,8 +554,9 @@ private:
         return {};
     }
 
-    NodeResult SolveChildren(std::span<FormatBreakNode* const> children, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResult SolveChildren(
+        std::span<FormatBreakNode* const> children, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResult best;
         for (const NodeResult& candidate : SolveChildrenAlternatives(children, column, indentLevel, lineHasText)) {
             if (Better(candidate, best)) {
@@ -2018,8 +2019,9 @@ private:
         return current;
     }
 
-    NodeResults SolvePrefixListAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolvePrefixListAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResults alternatives;
         for (NodeResult compact : SolvePrefixListCompactAlternatives(node, column, indentLevel, lineHasText)) {
             if (!node.forceSplit && !(compact.valid && compact.extraLines > 0)) {
@@ -2048,8 +2050,9 @@ private:
         return best;
     }
 
-    NodeResult SolveStatementSequenceCompact(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResult SolveStatementSequenceCompact(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResult
             result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
         AddChoice(result, node.id, FormatBreakChoice::Compact, indentLevel);
@@ -2131,8 +2134,9 @@ private:
         return current;
     }
 
-    NodeResult SolveFunctionSignatureCompact(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResult SolveFunctionSignatureCompact(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResult best;
         for (const NodeResult& candidate : SolveFunctionSignatureCompactAlternatives(
             node, column, indentLevel, lineHasText
@@ -2158,8 +2162,9 @@ private:
         return open.parentKind == SyntaxNodeKind::ParameterList;
     }
 
-    bool FunctionSignatureCompactPrefixFits(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    bool FunctionSignatureCompactPrefixFits(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         if (node.children.size() < 2) {
             return false;
         }
@@ -2409,8 +2414,9 @@ private:
         return alternatives;
     }
 
-    NodeResults SolveBodyHeaderAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResults SolveBodyHeaderAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResults alternatives = SolveBodyHeaderCompactAlternatives(node, column, indentLevel, lineHasText);
         for (NodeResult candidate : SolveBodyHeaderSplitWithChoiceAlternatives(
             node, column, indentLevel, lineHasText, FormatBreakChoice::Split, indentLevel
@@ -2472,7 +2478,10 @@ private:
             AddChoice(result, node.id, choice, indentLevel);
             Merge(result, header);
             if (detachedBody) {
-                AppendBreak(result, detachedBodyIndent, node.breakCost);
+                const bool required = node.bodyHeaderRequiresDetachedBody ||
+                    ExpandedBodyHeaderNeedsDetachedBody(node, header, detachedBodyIndent);
+                const int cost = std::max(0, node.breakCost - (required ? node.bodyHeaderOptionalBreakSurcharge : 0));
+                AppendBreak(result, detachedBodyIndent, cost);
             }
             NodeResult body = SolveBodyHeaderSplitBody(
                 *node.children[1], result.endColumn, result.endIndentLevel, result.endLineHasText
@@ -2827,8 +2836,9 @@ private:
         return current;
     }
 
-    NodeResult SolveChainSplitAfterOperator(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResult SolveChainSplitAfterOperator(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResult best;
         for (const NodeResult& candidate : SolveChainSplitAfterOperatorAlternatives(
             node, column, indentLevel, lineHasText
@@ -2873,8 +2883,9 @@ private:
         return current;
     }
 
-    NodeResult SolveChainSplitBeforeOperator(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText)
-    {
+    NodeResult SolveChainSplitBeforeOperator(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
+    ) {
         NodeResult best;
         for (const auto& candidate : SolveChainSplitBeforeOperatorAlternatives(node, column, indentLevel, lineHasText))
         {

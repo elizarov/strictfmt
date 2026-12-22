@@ -199,5 +199,26 @@ struct LongTemplateName {};
 
 using TemplateType =
     LongTemplateName<FirstType, SecondType>;
+
 #define MACRO_PARAMETERS(first, second, third) \
     first + second + third
+
+// The brace-boundary surcharge also applies when parameter packing is disabled.
+int FunctionWithWidthBoundary(
+    int a,
+    int b,
+    int c
+) {
+    Work();
+    return a;
+}
+
+auto boundaryLambda = [](
+    int a,
+    int b,
+    int c,
+    int d
+) {
+    Work();
+    return a;
+};

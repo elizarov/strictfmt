@@ -1353,6 +1353,7 @@ class FormatCommandTests(unittest.TestCase):
             "--dump-break-tree",
             input_text=(
                 "Vector<int> func(int a);\n"
+                "void edge(int value){First();Second();}\n"
                 "void f(){make<int>(value);"
                 "visit(items,[](const auto& item){return Serialize(item);});}\n"
             ),
@@ -1364,6 +1365,13 @@ class FormatCommandTests(unittest.TestCase):
         self.assertIn("kind: FunctionSignature\n", result.stdout)
         self.assertRegex(result.stdout, r"raw-depth: 0\n\s+surcharge: 5\n\s+discount: 0\n\s+effective-cost: 5\n")
         self.assertRegex(result.stdout, r"raw-depth: 3\n\s+surcharge: 3\n\s+discount: 0\n\s+effective-cost: 6\n")
+        boundary = result.stdout.split('tokens: "void edge(int value) {"\n', 1)[1].split("---", 1)[0]
+        self.assertRegex(
+            boundary,
+            r"tree:\n  kind: BodyHeader\n  id: \d+\n  raw-depth: 0\n  surcharge: 6\n"
+            r"  discount: 0\n  effective-cost: 6\n",
+        )
+        self.assertRegex(boundary, r"raw-depth: 5\n\s+surcharge: 0\n\s+discount: 0\n\s+effective-cost: 5\n")
         self.assertIn('tokens: "make<int>(value);"\n', result.stdout)
         self.assertIn("body-header-is-lambda: true\n", result.stdout)
         self.assertRegex(result.stdout, r"raw-depth: 7\n\s+surcharge: 0\n\s+discount: 7\n\s+effective-cost: 0\n")
