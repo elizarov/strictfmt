@@ -1654,30 +1654,31 @@ class FormatCommandTests(unittest.TestCase):
                         category = match.group(1)
                     elif category and line.startswith("    - "):
                         roles[line[6:]] = category
-                for renamed in (False, True):
-                    names = {name: f"customRole{index}" if renamed else name for index, name in enumerate(roles)}
-                    source = example.source
-                    for name, replacement in names.items():
-                        source = re.sub(rf"\b{re.escape(name)}\b", replacement, source)
-                    result = native_format("--stdin", "--style", str(config), input_text=source)
-                    if result.returncode == 0:
-                        self.assertNotIn("hint at", result.stderr)
-                        continue  # Successful ambiguous syntax supplies no evidence of an error.
-                    checked += 1
-                    with self.subTest(line=example.fence_line, renamed=renamed):
-                        hints = re.findall(r"if '(.*?)' is a macro, consider adding it to MacroCategories\.(\w+)", result.stderr)
-                        self.assertTrue(hints, result.stderr)
-                        expected = {names[name]: role for name, role in roles.items()}
-                        for name, role in hints:
-                            self.assertIn(name, expected, result.stderr)
-                            # An expression prefix can also implement a standalone statement prefix.
-                            acceptable = {expected[name]}
-                            if expected[name] == "StatementPrefixMacros":
-                                acceptable.add("ExpressionPrefixMacros")
-                            self.assertIn(role, acceptable, result.stderr)
-                        for name in {name for name, _ in hints}:
-                            self.assertEqual(len(re.findall(rf"\b{re.escape(name)}\b", re.sub(r"//[^\n]*", "", source))),
-                                             sum(hint == name for hint, _ in hints), result.stderr)
+                for line_ending in ("\n", "\r\n"):
+                    for renamed in (False, True):
+                        names = {name: f"customRole{index}" if renamed else name for index, name in enumerate(roles)}
+                        source = example.source.replace("\r\n", "\n").replace("\n", line_ending)
+                        for name, replacement in names.items():
+                            source = re.sub(rf"\b{re.escape(name)}\b", replacement, source)
+                        result = native_format("--stdin", "--style", str(config), input_text=source)
+                        if result.returncode == 0:
+                            self.assertNotIn("hint at", result.stderr)
+                            continue  # Successful ambiguous syntax supplies no evidence of an error.
+                        checked += 1
+                        with self.subTest(line=example.fence_line, renamed=renamed, line_ending=repr(line_ending)):
+                            hints = re.findall(r"if '(.*?)' is a macro, consider adding it to MacroCategories\.(\w+)", result.stderr)
+                            self.assertTrue(hints, result.stderr)
+                            expected = {names[name]: role for name, role in roles.items()}
+                            for name, role in hints:
+                                self.assertIn(name, expected, result.stderr)
+                                # An expression prefix can also implement a standalone statement prefix.
+                                acceptable = {expected[name]}
+                                if expected[name] == "StatementPrefixMacros":
+                                    acceptable.add("ExpressionPrefixMacros")
+                                self.assertIn(role, acceptable, result.stderr)
+                            for name in {name for name, _ in hints}:
+                                self.assertEqual(len(re.findall(rf"\b{re.escape(name)}\b", re.sub(r"//[^\n]*", "", source))),
+                                                 sum(hint == name for hint, _ in hints), result.stderr)
             self.assertGreaterEqual(checked, 18)
 
     def test_macro_suggestions_preserve_failure_and_exclude_variable_bindings(self) -> None:

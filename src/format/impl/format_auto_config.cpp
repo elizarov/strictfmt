@@ -275,7 +275,16 @@ std::vector<size_t> Candidates(
             return ts_node_start_byte(token.node) < start;
         });
         const size_t center = it - tokens.begin();
-        const size_t previousLine = source.substr(0, problem.start).find_last_of("\r\n");
+        size_t previousLine = source.substr(0, problem.start).find_last_of("\r\n");
+        // Treat CRLF as one boundary when including the preceding source line.
+        if (
+            previousLine != std::string_view::npos &&
+            previousLine > 0 &&
+            source[previousLine] == '\n' &&
+            source[previousLine - 1] == '\r'
+        ) {
+            --previousLine;
+        }
         const size_t earlierLine = previousLine == std::string_view::npos ? std::string_view::npos :
             source.substr(0, previousLine).find_last_of("\r\n");
         const size_t lineStart = earlierLine == std::string_view::npos ? 0 : earlierLine + 1;
