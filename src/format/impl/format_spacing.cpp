@@ -477,6 +477,9 @@ bool FormatTokenNeedsSpace(const PrintToken* previous, const PrintToken& current
             return true;
         }
     }
+    if (current.tightListPrefixColon) {
+        return false;
+    }
     if (IsBlockCommentToken(current)) {
         if (current.kind == PrintTokenKind::TrailingComment || (
             previous->syntaxKind == SyntaxNodeKind::LeftBrace &&

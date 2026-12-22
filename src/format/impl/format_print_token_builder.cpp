@@ -456,6 +456,9 @@ std::vector<PrintToken> BuildPrintTokens(const FormatModel& model, const Formatt
             token.syntaxKind == SyntaxNodeKind::Comma &&
             token.node != nullptr &&
             IsFirstConditionalBranchChild(*token.node);
+        token.tightListPrefixColon = !config.spaceBeforeListColon &&
+            token.syntaxKind == SyntaxNodeKind::Colon &&
+            SyntaxNodeKindHasClass(token.parentKind, SyntaxNodeClass::PrefixList);
         token.sourceIndex = static_cast<std::uint32_t>(index);
         token.blankLineBefore = previous != nullptr && previous->kind == PrintTokenKind::BlankLine;
         token.macroContinuesAfter =

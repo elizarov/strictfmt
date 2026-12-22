@@ -1,0 +1,2 @@
+Inherit: .cpp-format-tight-colons
+ColonListStyle: ForceBeforeComma

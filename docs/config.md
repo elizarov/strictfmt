@@ -37,6 +37,7 @@ Supported top-level keys:
 - `IndentWidth`: integer spaces per indentation level. The default is `4`.
 - `TabWidth`: integer tab display width. The default is `4`.
 - `SpacesBeforeTrailingComments`: positive integer minimum spaces before trailing `//` comments. The default is `2`; use `1` for a single space. Comment alignment may add further padding.
+- `SpaceBeforeListColon`: boolean controlling the space before base-class and constructor initializer list colons. The default is `true`; see [list-prefix colon spacing](format.md#list-prefix-colon-spacing-configurable).
 - `CompactFunctionBodies`: boolean allowing eligible code bodies on one line. The default is `true`; `false` always breaks after a body's opening `{`, including empty bodies.
 - `PackedSplit`: map of [packed-split layout](format.md#parameter-packing-configurable) settings. `Parameters` is boolean and defaults to `true`.
 - `ColonListStyle`: base-class and constructor initializer list style. `Default` (the default) breaks after `:` and `,` according to width; [`ForceBeforeComma`](format.md#forced-comma-first-colon-lists-configurable) forces breaks before commas, with an optional break before the colon for a single item.

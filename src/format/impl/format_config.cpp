@@ -57,6 +57,7 @@ struct FormatterConfigPatch {
     std::optional<int> indentWidth;
     std::optional<int> tabWidth;
     std::optional<int> spacesBeforeTrailingComments;
+    std::optional<bool> spaceBeforeListColon;
     std::optional<bool> compactFunctionBodies;
     std::optional<bool> packedSplitParameters;
     std::optional<ColonListStyle> colonListStyle;
@@ -548,6 +549,12 @@ FormatterConfigPatch ParseFormatterConfigPatch(std::string_view text) {
             if (*patch.spacesBeforeTrailingComments < 1) {
                 throw std::runtime_error("SpacesBeforeTrailingComments must be positive");
             }
+        } else if (key == "SpaceBeforeListColon") {
+            const std::string boolean = UnquoteScalar(value);
+            if (boolean != "true" && boolean != "false") {
+                throw std::runtime_error("SpaceBeforeListColon must be true or false");
+            }
+            patch.spaceBeforeListColon = boolean == "true";
         } else if (key == "CompactFunctionBodies") {
             const std::string boolean = UnquoteScalar(value);
             if (boolean != "true" && boolean != "false") {
@@ -615,6 +622,9 @@ FormatterConfig ApplyConfigPatch(FormatterConfig config, FormatterConfigPatch pa
     }
     if (patch.spacesBeforeTrailingComments.has_value()) {
         config.spacesBeforeTrailingComments = *patch.spacesBeforeTrailingComments;
+    }
+    if (patch.spaceBeforeListColon.has_value()) {
+        config.spaceBeforeListColon = *patch.spaceBeforeListColon;
     }
     if (patch.compactFunctionBodies.has_value()) {
         config.compactFunctionBodies = *patch.compactFunctionBodies;

@@ -29,7 +29,8 @@ This document specifies the source layout produced by `strictfmt`. Wrapping exam
 - Put one space after `operator` for conversion, allocation, and deallocation operators, e.g. `operator bool(`.
 - Treat destructor `~` plus the following type name as one function name, e.g. `~Widget(`.
 - Put no space between a C-style cast and the expression it prefixes, e.g. `(void)value`.
-- Put spaces around range-for and list-prefix colons, e.g. `for (auto item : (*items)->values)`.
+- Put spaces around range-for colons, e.g. `for (auto item : (*items)->values)`.
+- Put one space after list-prefix colons; the space before them follows [list-prefix colon spacing](#list-prefix-colon-spacing-configurable).
 - Put no space before access-specifier, label, or `case` colons, e.g. `public:`.
 - Put no spaces around qualification or member-access operators, e.g. `std::string`.
 - Separate a trailing `//` comment from preceding code according to `SpacesBeforeTrailingComments` in [config.md](config.md), e.g. `value;  // note` with the default configuration.
@@ -624,6 +625,19 @@ OnePerLine::OnePerLine() :
     firstLongValue_(1),
     secondLongValue_(2),
     thirdLongValue_(3) {}
+```
+
+### List-prefix colon spacing (configurable)
+
+[`SpaceBeforeListColon: false`](config.md#cpp-format) removes the space before base-class and constructor initializer list colons. The default is `true`. This setting applies to both `ColonListStyle` layouts; a colon starting a line keeps its normal indentation.
+
+<!-- .cpp-format
+SpaceBeforeListColon: false
+-->
+```cpp
+class TArcanumException: public yexception {};
+
+TArcanumException::TArcanumException(): yexception() {}
 ```
 
 ### Forced comma-first colon lists (configurable)

@@ -53,6 +53,7 @@ struct FormatterConfig {
     int indentWidth = 4;
     int tabWidth = 4;
     int spacesBeforeTrailingComments = 2;
+    bool spaceBeforeListColon = true;
     bool compactFunctionBodies = true;
     bool packedSplitParameters = true;
     ColonListStyle colonListStyle = ColonListStyle::Default;

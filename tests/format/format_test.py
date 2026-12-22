@@ -135,6 +135,10 @@ GOLDEN_FIXTURES = (
      Path("src/format_macros_22_output.cpp"), TEST_ROOT / ".cpp-format-macros-22"),
     ("colon-lists", Path("src/format_colon_lists_input.cpp"),
      Path("src/format_colon_lists_output.cpp"), TEST_ROOT / ".cpp-format-colon-lists"),
+    ("tight-colons", Path("src/format_tight_colons_input.cpp"),
+     Path("src/format_tight_colons_output.cpp"), TEST_ROOT / ".cpp-format-tight-colons"),
+    ("tight-colons-comma-first", Path("src/format_tight_colons_input.cpp"),
+     Path("src/format_tight_colons_comma_first_output.cpp"), TEST_ROOT / ".cpp-format-tight-colons-comma-first"),
     ("expanded-colon-lists", Path("src/format_expanded_colon_lists_input.cpp"),
      Path("src/format_expanded_colon_lists_output.cpp"), TEST_ROOT / ".cpp-format-expanded-colon-lists"),
     ("expanded-functions", Path("src/format_expanded_functions_input.cpp"),
@@ -1961,6 +1965,54 @@ class FormatCommandTests(unittest.TestCase):
                     self.assertNotEqual(0, result.returncode)
                     self.assertEqual("", result.stdout)
                     self.assertIn("ColonListStyle must be Default or ForceBeforeComma", result.stderr)
+
+    def test_list_colon_spacing_config_inherits_and_overrides(self) -> None:
+        TEST_TEMP_ROOT.mkdir(exist_ok=True)
+        source = read_fixture(Path("src/format_tight_colons_input.cpp"))
+        expected = read_fixture(Path("src/format_tight_colons_output.cpp"))
+        config = (TEST_ROOT / ".cpp-format-tight-colons").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory(prefix="format_colon_spacing_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            nested = root / "nested"
+            nested.mkdir()
+            parent_style = root / ".cpp-format"
+            parent_style.write_text(config, encoding="utf-8")
+            child_style = nested / ".cpp-format"
+            default_style = root / "default.yaml"
+            default_style.write_text(config.replace("SpaceBeforeListColon: false\n", ""), encoding="utf-8")
+            default = native_format("--stdin", "--style", str(default_style), cwd=root, input_text=source)
+            self.assertEqual(0, default.returncode, msg=default.stderr)
+            self.assertNotEqual(expected, default.stdout)
+            for inherit in ("Parent", "../.cpp-format"):
+                for setting, output in (
+                    ("", expected),
+                    ("SpaceBeforeListColon: true\n", default.stdout),
+                    ("SpaceBeforeListColon: 'false'\n", expected),
+                ):
+                    with self.subTest(inherit=inherit, setting=setting):
+                        child_style.write_text(f"Inherit: {inherit}\n" + setting, encoding="utf-8")
+                        for args in (("--style", str(child_style)), ()):
+                            result = native_format("--stdin", *args, cwd=nested, input_text=source)
+                            self.assertEqual(0, result.returncode, msg=result.stderr)
+                            self.assertEqual(output, result.stdout)
+            parent_style.write_text(config.replace(": false", ": true"), encoding="utf-8")
+            child_style.write_text("Inherit: Parent\nSpaceBeforeListColon: false\n", encoding="utf-8")
+            result = native_format("--stdin", cwd=nested, input_text=source)
+            self.assertEqual(0, result.returncode, msg=result.stderr)
+            self.assertEqual(expected, result.stdout)
+
+    def test_list_colon_spacing_rejects_invalid_values(self) -> None:
+        TEST_TEMP_ROOT.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="format_colon_spacing_", dir=TEST_TEMP_ROOT) as temp_dir:
+            root = Path(temp_dir)
+            style = root / ".cpp-format"
+            for value in ("", "0", "sometimes"):
+                with self.subTest(value=value):
+                    style.write_text(f"SpaceBeforeListColon: {value}\n", encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(style), cwd=root, input_text="void Run();\n")
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertEqual("", result.stdout)
+                    self.assertIn("SpaceBeforeListColon must be true or false", result.stderr)
 
     def test_compact_function_bodies_config_inherits_and_overrides(self) -> None:
         TEST_TEMP_ROOT.mkdir(exist_ok=True)

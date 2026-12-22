@@ -50,6 +50,7 @@ struct PrintToken {
     bool forcedLeadingPreprocessorListComma : 1;
     bool spaceBefore : 1;
     bool spaceBeforeKnown : 1;
+    bool tightListPrefixColon : 1;
     bool preprocessingSpaceBefore : 1;
     // Negative ancestry guards; independently constructed tokens use parent traversal.
     bool spacingAncestryKnown : 1;
