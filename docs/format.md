@@ -98,7 +98,7 @@ constexpr int kExpression = 1
 
 Optional breaks within a [formatted segment](glossary.md#formatted-segment) occur:
 
-- After assignment, binary, or ternary operators.
+- After assignment or binary operators, and around ternary operators according to [ternary style](#ternaries).
 - After `->` introducing a trailing return type, with the type indented one continuation level.
 - After non-leading `::` in names. Qualification is left-associated.
 - After delimiter-group openers and before their matching closers.
@@ -410,7 +410,7 @@ DEFINE_FIELDS(
 
 ### Ternaries
 
-Nested ternaries within one chain stay compact or break after every `:`, with flat indentation. A single ternary may break after `?`, `:`, both, or inside an attached branch.
+With `TernaryStyle: Default` (the default), nested ternaries within one chain stay compact or break after every `:`, with flat indentation. A single ternary may break after `?`, `:`, or both.
 
 <!-- .cpp-format
 ColumnLimit: 45
@@ -419,6 +419,20 @@ ColumnLimit: 45
 auto key = firstCondition ? firstKey :
     secondCondition ? secondKey :
     fallbackKey;
+```
+
+### Operator-first ternaries (configurable)
+
+[`TernaryStyle: OperatorsFirst`](config.md#cpp-format) keeps a whole ternary chain on one line when it fits; otherwise, break before every `?` and `:` and indent one level. Nested ternaries in the same chain share this indentation. Conditions and branches can wrap independently within the split layout.
+
+<!-- .cpp-format
+ColumnLimit: 40
+TernaryStyle: OperatorsFirst
+-->
+```cpp
+auto value = firstCondition
+    ? firstValue
+    : secondValue;
 ```
 
 ### Parenthesized operator pieces

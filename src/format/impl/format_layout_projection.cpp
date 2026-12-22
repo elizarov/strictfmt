@@ -567,7 +567,12 @@ private:
             operands.pop_back();
             operators.pop_back();
         }
-        while (!operators.empty() && operands.size() > 1 && !HasCode(*operands.back())) {
+        while (
+            source.chainKind != FormatBreakChainKind::TernaryBeforeOperator &&
+            !operators.empty() &&
+            operands.size() > 1 &&
+            !HasCode(*operands.back())
+        ) {
             const auto op = operators.back();
             auto* tail = operands.back();
             operands.pop_back();

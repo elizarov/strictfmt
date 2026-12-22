@@ -524,7 +524,10 @@ private:
             return;
         }
 
-        if (node.chainKind == FormatBreakChainKind::MemberBeforeOperator) {
+        if (
+            node.chainKind == FormatBreakChainKind::MemberBeforeOperator ||
+            node.chainKind == FormatBreakChainKind::TernaryBeforeOperator
+        ) {
             LowerBreakNode(*node.operands.front(), solution, baseIndent);
             if (choice == FormatBreakChoice::MemberCompactTail) {
                 NewLineWithIndent(splitBaseIndent + 1);

@@ -44,6 +44,8 @@ Projection caches whether each immutable complete-model subtree intersects its f
 
 Mutable candidate frontiers use inline storage. Memoized frontiers store only their live candidates in a solver-owned arena and expose immutable spans, which remain valid through recursive cache insertions. The memo entries destroy their owned cost profiles before the arena is released.
 
+Operator-first ternaries reuse leading-operator chain solving and lowering. Their compact candidate requires one fitting physical line; their split candidate retains independent layouts for each operand.
+
 Each node kind exposes legal layout candidates through `SolveAlternatives`:
 
 - Tokens produce one candidate.
@@ -94,7 +96,7 @@ Before a mandatory boundary is planned, `FormatChainContinuation` identifies the
 
 Directive analysis retains continuation layout for ordinary operators as well as uniform chains. For a separator starting a resumed line, projection moves its emitted token into the following operand and leaves the original operator entry context-only. This makes its width and binding part of the same model consumed by solving and emission; comments around the leading separator preserve their order. A continued owner/value prefix with no remaining prefix break is a sequence, and an absent return type cannot introduce a function-signature break.
 
-Block-chain lookahead skips exact model construction when the suffix after the complete block has no possible chain operator. Operators inside the block cannot belong to an enclosing chain because the body is a separate syntax subtree. When the closing brace is not represented, the check conservatively scans from the opener instead.
+Block-chain lookahead skips exact model construction when the suffix after the complete block has no possible chain operator and the block has no enclosing ternary. Operator-first ternaries constrain every operand, including a final expanded body; projection preserves leading operators even when a mandatory boundary separates them from their operands. Operators inside the block cannot belong to an enclosing chain because the body is a separate syntax subtree. When the closing brace is not represented, the check conservatively scans from the opener instead.
 
 The function-signature candidate that keeps the return type and function name together while splitting the parameter list is legal only when the physical prefix through the parameter opener fits the column limit. A later unavoidable overflow, such as an atomic parameter type, does not make an additional avoidable prefix overflow legal.
 

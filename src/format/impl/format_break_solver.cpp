@@ -440,6 +440,14 @@ private:
             case FormatBreakNodeKind::BodyHeader:
                 return SolveBodyHeaderAlternatives(node, column, indentLevel, lineHasText);
             case FormatBreakNodeKind::Chain: {
+                if (node.chainKind == FormatBreakChainKind::TernaryBeforeOperator) {
+                    NodeResults alternatives =
+                        SolveChainSplitBeforeOperatorAlternatives(node, column, indentLevel, lineHasText);
+                    if (auto compact = SolveCompactOneLine(node, column, indentLevel, lineHasText)) {
+                        alternatives.push_back(std::move(*compact));
+                    }
+                    return alternatives;
+                }
                 if (node.forceSplit) {
                     if (node.chainKind == FormatBreakChainKind::StreamBeforeOperator) {
                         return SolveStreamSplitAlternatives(
@@ -3183,6 +3191,9 @@ private:
     }
 
     NodeResult SolveChain(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText) {
+        if (node.chainKind == FormatBreakChainKind::TernaryBeforeOperator) {
+            return SolveChainSplitBeforeOperator(node, column, indentLevel, lineHasText);
+        }
         if (node.forceSplit) {
             if (node.chainKind == FormatBreakChainKind::StreamBeforeOperator) {
                 return SolveStreamSplit(node, column, indentLevel, lineHasText, FormatBreakChoice::Split);

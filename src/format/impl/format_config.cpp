@@ -61,6 +61,7 @@ struct FormatterConfigPatch {
     std::optional<bool> compactFunctionBodies;
     std::optional<bool> packedSplitParameters;
     std::optional<ColonListStyle> colonListStyle;
+    std::optional<TernaryStyle> ternaryStyle;
     std::optional<std::string> mainIncludeRegex;
     std::optional<bool> mainIncludeQuote;
     std::array<std::optional<MacroCategoryEntries>, MACRO_CATEGORY_CONFIGS.size()> macroCategories;
@@ -575,6 +576,15 @@ FormatterConfigPatch ParseFormatterConfigPatch(std::string_view text) {
             } else {
                 throw std::runtime_error("ColonListStyle must be Default or ForceBeforeComma");
             }
+        } else if (key == "TernaryStyle") {
+            const std::string style = UnquoteScalar(value);
+            if (style == "Default") {
+                patch.ternaryStyle = TernaryStyle::Default;
+            } else if (style == "OperatorsFirst") {
+                patch.ternaryStyle = TernaryStyle::OperatorsFirst;
+            } else {
+                throw std::runtime_error("TernaryStyle must be Default or OperatorsFirst");
+            }
         } else if (key == "MainIncludeChar") {
             patch.mainIncludeQuote = UnquoteScalar(value) == "Quote";
         } else if (key == "IncludeIsMainRegex") {
@@ -634,6 +644,9 @@ FormatterConfig ApplyConfigPatch(FormatterConfig config, FormatterConfigPatch pa
     }
     if (patch.colonListStyle.has_value()) {
         config.colonListStyle = *patch.colonListStyle;
+    }
+    if (patch.ternaryStyle.has_value()) {
+        config.ternaryStyle = *patch.ternaryStyle;
     }
     if (patch.mainIncludeRegex.has_value()) {
         config.mainIncludeRegex = std::move(*patch.mainIncludeRegex);

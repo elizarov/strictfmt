@@ -3026,14 +3026,17 @@ private:
             return nullptr;
         }
         auto chain = MakeNode(FormatBreakNodeKind::Chain, depth);
-        chain->chainKind = FormatBreakChainKind::Ternary;
+        const bool operatorsFirst = config_ != nullptr && config_->ternaryStyle == TernaryStyle::OperatorsFirst;
+        chain->chainKind = operatorsFirst ? FormatBreakChainKind::TernaryBeforeOperator : FormatBreakChainKind::Ternary;
+        chain->chainCompactRequiresFitOnOneLine = operatorsFirst;
+        chain->compactRequiresFit = operatorsFirst;
         for (size_t index = operatorIndices->first + 1; index < node.children.size(); ++index) {
             const SyntaxNode* child = node.children[index];
             if (child == nullptr) {
                 continue;
             }
             const std::optional<FormatBreakToken> comment = TokenForNode(*child);
-            if (!comment || !IsCommentToken(FormatBreakTokenKind(*comment))) {
+            if (operatorsFirst || !comment || !IsCommentToken(FormatBreakTokenKind(*comment))) {
                 continue;
             }
             if (index < operatorIndices->second) {

@@ -71,6 +71,7 @@ struct FormatChainContinuation::Impl {
         if (
             node.chainKind == FormatBreakChainKind::MemberBeforeOperator ||
             node.chainKind == FormatBreakChainKind::StreamBeforeOperator ||
+            node.chainKind == FormatBreakChainKind::TernaryBeforeOperator ||
             node.chainKind == FormatBreakChainKind::AssignmentTargets
         ) {
             return true;
@@ -87,8 +88,9 @@ struct FormatChainContinuation::Impl {
     void RequireChainBreaks(const FormatBreakNode& node, size_t operand, bool directive) {
         const bool receiverMayExpand = node.chainKind == FormatBreakChainKind::MemberBeforeOperator ||
             node.chainKind == FormatBreakChainKind::CallApplication;
-        const bool requiresSplit =
-            directive || (operand + 1 < node.operands.size() && !(operand == 0 && receiverMayExpand));
+        const bool requiresSplit = directive ||
+            node.chainKind == FormatBreakChainKind::TernaryBeforeOperator ||
+            (operand + 1 < node.operands.size() && !(operand == 0 && receiverMayExpand));
         if (
             requiresSplit &&
             node.kind == FormatBreakNodeKind::Chain &&
@@ -238,7 +240,17 @@ struct FormatChainContinuation::Impl {
         }
     }
 
-    bool MayHaveCrossBlockChain(size_t afterBlock, size_t end) const {
+    bool MayHaveCrossBlockChain(const SyntaxNode* block, size_t afterBlock, size_t end) const {
+        // Operator-first ternaries split even when only their final operand expands.
+        for (const SyntaxNode* node = block == nullptr ? nullptr : block->parent; node != nullptr; node = node->parent)
+        {
+            if (node->kind == SyntaxNodeKind::ConditionalExpression) {
+                return true;
+            }
+            if (SyntaxNodeHasClass(*node, SyntaxNodeClass::SourceItemScope)) {
+                break;
+            }
+        }
         // A non-final operand has a following operator outside the block. Operators inside the body belong to a
         // separate subtree; exact operand ownership below rejects unrelated operators later in the source item.
         return std::any_of(
@@ -297,7 +309,7 @@ struct FormatChainContinuation::Impl {
                 afterBlock = index + 1;
             }
         }
-        if (!directive && !MayHaveCrossBlockChain(afterBlock, end)) {
+        if (!directive && !MayHaveCrossBlockChain(block, afterBlock, end)) {
             return;
         }
         const FormatBreakModel& model = tree_.CompleteModel(ownerId);

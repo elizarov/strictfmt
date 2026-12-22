@@ -47,6 +47,11 @@ enum class ColonListStyle {
     ForceBeforeComma,
 };
 
+enum class TernaryStyle {
+    Default,
+    OperatorsFirst,
+};
+
 struct FormatterConfig {
     LintConfig lint;
     int columnLimit = 120;
@@ -57,6 +62,7 @@ struct FormatterConfig {
     bool compactFunctionBodies = true;
     bool packedSplitParameters = true;
     ColonListStyle colonListStyle = ColonListStyle::Default;
+    TernaryStyle ternaryStyle = TernaryStyle::Default;
     std::string mainIncludeRegex = "(Test)?$";
     bool mainIncludeQuote = true;
     std::vector<std::string> expressionContinuationMacros;

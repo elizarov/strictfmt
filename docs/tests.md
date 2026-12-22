@@ -131,6 +131,7 @@ target passes its resolved version to the Python harness, which requires
 - `tests/format/.cpp-format` owns the default test formatter configuration.
 - `tests/format/.cpp-format-optimization` owns the 15-column break-selection
   golden configuration.
+- `tests/format/.cpp-format-ternaries` owns the operator-first ternary golden configuration.
 - `tests/format/.cpp-format-chain` owns the 40-column operator-chain golden configuration.
 - `tests/format/.cpp-format-dsl` owns the stream and builder DSL golden configuration.
 - `tests/format/.cpp-format-continuations` owns the 40-column continuation golden configuration.
@@ -186,6 +187,7 @@ cannot express.
 - `tests/format/src/format_chain_input.cpp` ->
   `tests/format/src/format_chain_output.cpp`: operand expansion, closing-line
   continuations, and operator-chain ownership across mandatory block boundaries.
+- `tests/format/src/format_ternaries_input.cpp` -> `tests/format/src/format_ternaries_output.cpp`: operator-first ternaries, nested chains, independently wrapped operands, comments, macros, and mandatory boundaries.
 - `tests/format/src/format_dsl_input.cpp` -> `tests/format/src/format_dsl_output.cpp`: configured stream manipulators and builder scopes, binding, comments, templates, macros, and multiline arguments, using `.cpp-format-dsl` as specified in [dsl.md](dsl.md).
 - `tests/format/src/format_continuations_input.cpp` ->
   `tests/format/src/format_continuations_output.cpp`: header, list, chain, and delimiter context across mandatory blocks, comments, and directives.

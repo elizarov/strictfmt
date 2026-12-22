@@ -42,6 +42,7 @@ enum class FormatBreakChainKind : std::uint8_t {
     MemberBeforeOperator,
     StreamBeforeOperator,
     Ternary,
+    TernaryBeforeOperator,
 };
 
 enum class FormatBreakChoice {

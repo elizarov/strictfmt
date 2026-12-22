@@ -106,6 +106,8 @@ std::string_view ChainKindName(FormatBreakChainKind kind) {
             return "stream-before-operator";
         case FormatBreakChainKind::Ternary:
             return "ternary";
+        case FormatBreakChainKind::TernaryBeforeOperator:
+            return "ternary-before-operator";
     }
     return "unknown";
 }
