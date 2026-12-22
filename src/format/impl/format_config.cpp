@@ -58,6 +58,7 @@ struct FormatterConfigPatch {
     std::optional<int> tabWidth;
     std::optional<int> spacesBeforeTrailingComments;
     std::optional<bool> compactFunctionBodies;
+    std::optional<bool> packedSplitParameters;
     std::optional<ColonListStyle> colonListStyle;
     std::optional<std::string> mainIncludeRegex;
     std::optional<bool> mainIncludeQuote;
@@ -275,6 +276,25 @@ void ParseMacroCategories(const std::vector<ConfigLine>& lines, size_t& index, F
             MacroCategoryEntries entries = ParseIndentedStringList(lines, index, line.indent);
             ValidateMacroCategoryEntries(key, entries);
             patch.macroCategories[static_cast<size_t>(category - MACRO_CATEGORY_CONFIGS.begin())] = std::move(entries);
+        }
+    }
+}
+
+void ParsePackedSplit(const std::vector<ConfigLine>& lines, size_t& index, FormatterConfigPatch& patch) {
+    const int parentIndent = lines[index].indent;
+    for (++index; index < lines.size(); ++index) {
+        const ConfigLine& line = lines[index];
+        if (line.indent <= parentIndent) {
+            --index;
+            break;
+        }
+        const auto [key, value] = SplitKeyValue(line.text);
+        if (key == "Parameters") {
+            const std::string boolean = UnquoteScalar(value);
+            if (boolean != "true" && boolean != "false") {
+                throw std::runtime_error("PackedSplit.Parameters must be true or false");
+            }
+            patch.packedSplitParameters = boolean == "true";
         }
     }
 }
@@ -533,6 +553,11 @@ FormatterConfigPatch ParseFormatterConfigPatch(std::string_view text) {
                 throw std::runtime_error("CompactFunctionBodies must be true or false");
             }
             patch.compactFunctionBodies = boolean == "true";
+        } else if (key == "PackedSplit") {
+            if (!value.empty()) {
+                throw std::runtime_error("PackedSplit requires a map");
+            }
+            ParsePackedSplit(lines, index, patch);
         } else if (key == "ColonListStyle") {
             const std::string style = UnquoteScalar(value);
             if (style == "Default") {
@@ -592,6 +617,9 @@ FormatterConfig ApplyConfigPatch(FormatterConfig config, FormatterConfigPatch pa
     }
     if (patch.compactFunctionBodies.has_value()) {
         config.compactFunctionBodies = *patch.compactFunctionBodies;
+    }
+    if (patch.packedSplitParameters.has_value()) {
+        config.packedSplitParameters = *patch.packedSplitParameters;
     }
     if (patch.colonListStyle.has_value()) {
         config.colonListStyle = *patch.colonListStyle;

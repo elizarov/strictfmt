@@ -106,7 +106,7 @@ Packed split and compact lists share inline-item candidate generation and final-
 adds the opener/body and body/closer breaks, rejects overflow in the item body, and records `SplitPacked`; emission and
 deferred closers consume that choice and its selected base indentation. Chain continuation indentation is likewise
 recorded from the selected chain layout before a mandatory block. Mandatory item separators exclude packed split.
-Function-signature parameter-list expansion considers both split forms.
+The shared packed-candidate generator applies `PackedSplit.Parameters` to parameter-list syntax, including function-signature expansion.
 
 The builder marks multi-item initializer lists with the shared unbroken-item requirement used by compact and packed candidates. This constraint depends on the enclosing list, independently of its elements' syntax, and includes physical newlines inside tokens. Projection also carries it across mandatory item boundaries whose bodies lie outside the current cost region.
 

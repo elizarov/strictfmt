@@ -1,0 +1,6 @@
+ColumnLimit: 48
+PackedSplit:
+  Parameters: false
+MacroCategories:
+  MethodDeclarationMacros:
+    - MOCK_METHOD

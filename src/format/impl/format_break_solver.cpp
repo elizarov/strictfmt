@@ -1039,6 +1039,7 @@ private:
     ) {
         if (
             node.forceSplit ||
+            (!config_.packedSplitParameters && IsParameterListDelimited(node)) ||
             node.items.size() < 2 ||
             !std::all_of(node.items.begin(), node.items.end() - 1, [](const FormatBreakListItem& item) {
                 return FormatBreakTokenSyntaxKind(item.separator) == SyntaxNodeKind::Comma;

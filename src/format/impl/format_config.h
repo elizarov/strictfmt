@@ -54,6 +54,7 @@ struct FormatterConfig {
     int tabWidth = 4;
     int spacesBeforeTrailingComments = 2;
     bool compactFunctionBodies = true;
+    bool packedSplitParameters = true;
     ColonListStyle colonListStyle = ColonListStyle::Default;
     std::string mainIncludeRegex = "(Test)?$";
     bool mainIncludeQuote = true;

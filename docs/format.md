@@ -164,6 +164,24 @@ enum class Mode {
 };
 ```
 
+### Parameter packing (configurable)
+
+Setting [`PackedSplit.Parameters`](config.md#cpp-format) to `false` disables packed split for parameter lists in function declarations and definitions, function types, lambdas, requires-expressions, and recognized method macros. Lists stay compact or split one parameter per line; individual parameters follow the ordinary wrapping rules. Other comma-separated lists are unaffected.
+
+<!-- .cpp-format
+ColumnLimit: 48
+PackedSplit:
+  Parameters: false
+-->
+```cpp
+void Short(int x, int y);
+void FunctionWithLongName(
+    int first,
+    int second,
+    int third
+);
+```
+
 ## Indent Economy
 
 Broken delimiter groups obey these rules, allowing nested groups to share one body indentation level:

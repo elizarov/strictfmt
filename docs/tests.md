@@ -139,6 +139,7 @@ target passes its resolved version to the Python harness, which requires
 - `tests/format/.cpp-format-expanded-functions` owns the golden configuration disabling compact bodies.
 - `tests/format/.cpp-format-expanded-colon-lists` combines disabled compact bodies with comma-first colon lists.
 - `tests/format/.cpp-format-signatures` owns the 60-column function-signature golden configuration.
+- `tests/format/.cpp-format-unpacked-parameters` disables parameter packing for the parameter-list golden configuration.
 - `tests/format/.cpp-format-trailing-comments` owns the single-space trailing-comment golden configuration.
 - `tests/format/.cpp-format-macro-roles` owns the configured formatting roles for
   the corpus also checked without macro configuration.
@@ -194,6 +195,7 @@ cannot express.
 - `tests/format/src/format_expanded_colon_lists_input.cpp` -> `tests/format/src/format_expanded_colon_lists_output.cpp`: expanded bodies combined with comma-first base-class and constructor initializer lists.
 - `tests/format/src/format_expanded_functions_input.cpp` -> `tests/format/src/format_expanded_functions_output.cpp`: expanded bodies, including empty constructors, functions, lambdas, statement arguments, control blocks, and type declarations.
 - `tests/format/src/format_signatures_input.cpp` -> `tests/format/src/format_signatures_output.cpp`: parameter-first signatures, long-prefix fallback, return-type cohesion, nested parameters, function pointers, qualifiers, and conditional compilation.
+- `tests/format/src/format_unpacked_parameters_input.cpp` -> `tests/format/src/format_unpacked_parameters_output.cpp`: disabled parameter packing across functions, function types, lambdas, requires-expressions, method macros, comments, and directives, with ordinary packing in other list contexts.
 - `tests/format/src/format_trailing_comments_input.cpp` -> `tests/format/src/format_trailing_comments_output.cpp`: configured spacing before trailing comments, including namespace closers, alignment and continuations, directives, includes, and macros.
 - `tests/format/src/format_non_ascii_input.cpp` ->
   `tests/format/src/format_non_ascii_output.cpp`: UTF-8 identifiers, literals, comments, and grapheme-cluster widths.
