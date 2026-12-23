@@ -1239,3 +1239,111 @@ void SelectedTernaryConditions() {
 #endif
         ? one : two;
 }
+
+// GNU omitted-middle conditionals retain a single ?: operator boundary.
+auto omittedCompact = first ?: second;
+
+auto omittedWrapped =
+    firstExpressionWithLongName
+        ?: fallbackExpressionWithLongName;
+
+auto omittedRows = firstChoice
+    ?: secondChoice
+    ?: thirdChoice
+    ?: fallback;
+
+auto omittedNested =
+    firstExpressionWithLongName
+        ?: secondExpressionWithLongName
+            ?: fallbackExpressionWithLongName;
+
+auto omittedMixedRows = first ? one
+    : secondChoice
+    ?: fallbackChoice;
+
+auto omittedMixedHead = firstChoice
+    ?: second ? two
+    : fallbackChoice;
+
+auto omittedTrueBranch = ready
+    ? firstExpressionWithLongName
+        ?: secondExpressionWithLongName
+    : fallback;
+
+auto omittedGrouped = first
+    ?: (second ?: third)
+    ?: fallback;
+
+auto omittedCall = Find(
+    firstLongArgument,
+    secondLongArgument,
+    thirdLongArgument
+) ?: Fallback(
+    firstLongArgument,
+    secondLongArgument
+);
+
+auto omittedLambdaCondition = [] {
+    First();
+    Second();
+    return value;
+}() ?: fallback;
+auto omittedLambdaFallback =
+    first ?: [] {
+        First();
+        Second();
+        return fallback;
+    }();
+
+auto omittedChainedLambda = first
+    ?: [] {
+        First();
+        Second();
+        return second;
+    }()
+        ?: fallback;
+
+auto omittedComment =
+    firstExpressionWithLongName
+        ? /* omitted */
+        : fallbackExpressionWithLongName;
+
+auto omittedTrailingComment = first
+    ?  // omitted
+    : fallback;
+
+auto omittedBeforeQuestion =
+    first  // condition
+    ?: fallback;
+
+auto omittedAfterPair =
+    first ?:  // fallback
+    fallback;
+
+auto omittedDirective = first
+    ?
+#define FALLBACK_VALUE 42
+    : FALLBACK_VALUE;
+
+auto omittedConditional = first ?:
+#if MODE
+    second
+#else
+    third
+#endif
+;
+
+auto omittedSelectedCondition =
+#if MODE
+    first
+#else
+    second
+#endif
+    ?: fallback;
+#define OMITTED_DEFAULT(value) \
+    (                          \
+        (value) ?: Fallback(   \
+            firstLongArgument, \
+            secondLongArgument \
+        )                      \
+    )

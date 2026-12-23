@@ -6247,3 +6247,18 @@ void TernaryMultilineEdges() {
     }
     const std::string sectionName = key.editCardId.empty() && !config.display.layout.empty() ? FormatText("layout.%s", config.display.layout.c_str()) : key.editCardId.empty() ? "layout" : FormatText("card.%s", key.editCardId.c_str());
 }
+
+// GNU conditional expressions with an omitted middle operand.
+const char* UserAgent(const char* supplied){return supplied?:"unknown";}
+auto omittedSpaced = preferred ? : fallback;
+auto omittedChain = first?:second?:third;
+auto omittedMixed = first?second:third?:fourth;
+auto omittedAlternative = first?:second?third:fourth;
+auto omittedConsequence = ready?first?:second:fallback;
+auto omittedGrouped = (first?:second)?:third;
+auto omittedComment = first ? /* omitted */ : fallback;
+void OmittedMiddleContexts(){Consume(first?:second,(third?:fourth));if(first?:second){Use();}value=first?:second;}
+constexpr int omittedConstant = 0?:42;
+using OmittedArgument = Value<(0?:42)>;
+auto omittedCoroutine(){co_return (co_await GetValue())?:DefaultValue();}
+#define GNU_DEFAULT(value, fallback) ((value) ? : (fallback))

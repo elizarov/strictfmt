@@ -185,7 +185,7 @@ cannot express.
   for profiles, delimiter partitions, and suffix-sensitive pruning.
 - `tests/format/src/format_chain_input.cpp` ->
   `tests/format/src/format_chain_output.cpp`: operand expansion, closing-line
-  continuations, ternary chains, and operator-chain ownership across mandatory block boundaries.
+  continuations, ternary chains (including GNU omitted-middle conditionals), and operator-chain ownership across mandatory block boundaries.
 - `tests/format/src/format_dsl_input.cpp` -> `tests/format/src/format_dsl_output.cpp`: configured stream manipulators and builder scopes, binding, comments, templates, macros, and multiline arguments, using `.cpp-format-dsl` as specified in [dsl.md](dsl.md).
 - `tests/format/src/format_continuations_input.cpp` ->
   `tests/format/src/format_continuations_output.cpp`: header, list, chain, and delimiter context across mandatory blocks, comments, and directives.

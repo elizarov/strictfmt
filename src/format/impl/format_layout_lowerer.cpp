@@ -491,7 +491,7 @@ private:
         if (choice == FormatBreakChoice::TernaryCompactRows) {
             LowerBreakNode(*node.operands.front(), solution, baseIndent);
             for (size_t index = 0; index < node.operators.size(); ++index) {
-                if (FormatBreakTokenSyntaxKind(node.operators[index]) == SyntaxNodeKind::Colon) {
+                if (FormatBreakTernaryRowStartsAt(node, index)) {
                     NewLineWithIndent(splitBaseIndent + 1);
                 }
                 LowerCommentsBeforeChainOperator(node, index);

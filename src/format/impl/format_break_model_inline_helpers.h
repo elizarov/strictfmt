@@ -19,6 +19,15 @@ inline SyntaxNodeKind FormatBreakTokenSyntaxKind(const FormatBreakToken& token) 
     return token.token == nullptr ? SyntaxNodeKind::Unknown : token.token->syntaxKind;
 }
 
+inline bool FormatBreakTernaryRowStartsAt(const FormatBreakNode& node, size_t index) {
+    if (FormatBreakTokenSyntaxKind(node.operators[index]) == SyntaxNodeKind::Colon) {
+        return FormatBreakMemberStep(node, index).breakBefore;
+    }
+    return index + 1 < node.operators.size() &&
+        FormatBreakTokenSyntaxKind(node.operators[index + 1]) == SyntaxNodeKind::Colon &&
+        !FormatBreakMemberStep(node, index + 1).breakBefore;
+}
+
 inline bool FormatBreakHasCode(const FormatBreakNode& node) {
     if (node.kind == FormatBreakNodeKind::Token) {
         return !node.token.contextOnly &&

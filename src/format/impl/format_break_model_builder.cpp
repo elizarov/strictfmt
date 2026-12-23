@@ -3065,7 +3065,9 @@ private:
         chain->operators = StoreTokens(operators);
         std::vector<FormatBuilderStep> steps;
         for (size_t index = 0; index < operators.size(); ++index) {
-            steps.push_back({.indent = static_cast<int>(index / 2) + 1, .breakBefore = true});
+            const bool breakBefore = FormatBreakTokenSyntaxKind(operators[index]) != SyntaxNodeKind::Colon ||
+                FormatBreakHasCode(*operands[index]);
+            steps.push_back({.indent = static_cast<int>(index / 2) + 1, .breakBefore = breakBefore});
         }
         chain->builderSteps = model_.builderSteps.Append(steps);
         return chain;

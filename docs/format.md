@@ -458,6 +458,16 @@ auto value = firstCondition
         : fallback;
 ```
 
+GNU omitted-middle conditionals use `value ?: fallback`. Keep `?` and `:` together unless an intervening comment or directive requires a break; wrapping and chain rows break before the pair.
+
+<!-- .cpp-format
+ColumnLimit: 40
+-->
+```cpp
+auto value = preferredValueWithLongName
+    ?: fallbackValueWithLongName;
+```
+
 ### Parenthesized operator pieces
 
 Parentheses always divide an operator chain into separately formatted pieces. Plain non-call parentheses add one body-indentation level to their piece.

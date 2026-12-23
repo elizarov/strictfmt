@@ -2837,7 +2837,7 @@ private:
             Merge(prefix, first);
             for (size_t index = 0; index < node.operators.size() && prefix.valid; ++index) {
                 const auto& op = node.operators[index];
-                if (rows && FormatBreakTokenSyntaxKind(op) == SyntaxNodeKind::Colon) {
+                if (rows && FormatBreakTernaryRowStartsAt(node, index)) {
                     AppendBreak(prefix, splitBaseIndent + 1, node.breakCost);
                 }
                 if (index < node.commentsBeforeOperators.size()) {

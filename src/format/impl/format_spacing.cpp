@@ -594,6 +594,17 @@ bool FormatTokenNeedsSpace(const PrintToken* previous, const PrintToken& current
         return (currentClasses & static_cast<std::uint64_t>(category)) != 0;
     };
 
+    if (
+        prev == SyntaxNodeKind::Question &&
+        cur == SyntaxNodeKind::Colon &&
+        current.parentKind == SyntaxNodeKind::ConditionalExpression &&
+        previous->node != nullptr &&
+        current.node != nullptr &&
+        previous->node->parent == current.node->parent
+    ) {
+        return false;
+    }
+
     if (PrintTokenIsConditionalBlockOpeningBrace(current)) {
         return true;
     }
