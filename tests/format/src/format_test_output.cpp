@@ -10333,3 +10333,20 @@ using OmittedArgument = Value<(0 ?: 42)>;
 
 auto omittedCoroutine() { co_return (co_await GetValue()) ?: DefaultValue(); }
 #define GNU_DEFAULT(value, fallback) ((value) ?: (fallback))
+
+// Blank lines preceding commas in colon-prefixed lists.
+DefaultGroups::DefaultGroups() :
+    First(1),
+    Second(2),
+
+    Third(3),
+
+    Fourth(4) {}
+
+struct DefaultGroupedBases :
+    First,
+    Second,
+
+    Third,
+
+    Fourth {};

@@ -191,7 +191,7 @@ cannot express.
   `tests/format/src/format_continuations_output.cpp`: header, list, chain, and delimiter context across mandatory blocks, comments, and directives.
 - `tests/format/src/format_forced_separators_input.cpp` ->
   `tests/format/src/format_forced_separators_output.cpp`: operators and commas after mandatory boundaries, using `.cpp-format-continuations`.
-- `tests/format/src/format_colon_lists_input.cpp` -> `tests/format/src/format_colon_lists_output.cpp`: forced comma-first base-class and constructor initializer lists, optional colon breaks for single items, comments, continued items, and preprocessor branches.
+- `tests/format/src/format_colon_lists_input.cpp` -> `tests/format/src/format_colon_lists_output.cpp`: forced comma-first base-class and constructor initializer lists, optional colon breaks for single items, blank-separated groups, comments, continued items, and preprocessor branches.
 - `tests/format/src/format_expanded_colon_lists_input.cpp` -> `tests/format/src/format_expanded_colon_lists_output.cpp`: expanded bodies combined with comma-first base-class and constructor initializer lists.
 - `tests/format/src/format_expanded_functions_input.cpp` -> `tests/format/src/format_expanded_functions_output.cpp`: expanded bodies, including empty constructors, functions, lambdas, statement arguments, control blocks, and type declarations.
 - `tests/format/src/format_signatures_input.cpp` -> `tests/format/src/format_signatures_output.cpp`: parameter-first signatures, long-prefix fallback, return-type cohesion, nested parameters, function pointers, qualifiers, and conditional compilation.

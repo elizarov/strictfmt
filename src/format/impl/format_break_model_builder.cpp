@@ -3216,6 +3216,11 @@ private:
             }
             if (SyntaxNodeKindHasClass(child->kind, SyntaxNodeClass::ListForceSplitMarker)) {
                 if (child->kind == SyntaxNodeKind::BlankLine) {
+                    if (!itemChildren.empty()) {
+                        const bool blankLineBefore = ShouldPreservePendingBlankLine(*list, pendingBlankLine, false);
+                        AppendListItem(*list, BuildSequenceFromPointers(itemChildren, depth + 1), blankLineBefore);
+                        itemChildren.clear();
+                    }
                     pendingBlankLine = true;
                     continue;
                 }

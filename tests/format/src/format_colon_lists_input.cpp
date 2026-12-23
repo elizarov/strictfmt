@@ -71,3 +71,35 @@ struct SingleBase:Base<int,double>{};
 struct SingleLongBaseWithAnExtendedName:public BaseWithAnExtendedName<FirstType,SecondType>{};
 TSingleLongInitializer::TSingleLongInitializer():ValueWithAnExtendedName_(firstArgument,secondArgument){}
 TSingle::TSingle():Value_(first,second){}
+
+// Blank lines separate groups before either comma placement.
+TGrouped::TGrouped():First(1),Second(2)
+
+,Third(3)
+
+,Fourth(4){}
+struct GroupedBases:First,Second
+
+,Third
+
+,Fourth{};
+TGroupedTrailing::TGrouped():First(1),Second(2),
+
+Third(3),
+
+Fourth(4){}
+TGroupedComments::TGrouped():First(1),Second(2)
+
+// Next group.
+,Third(3) // third
+
+,Fourth(4){}
+TGroupedConditional::TGrouped():First(1),Second(2)
+
+#if MODE
+,Third(3)
+#else
+,Third(4)
+#endif
+
+,Fourth(5){}
