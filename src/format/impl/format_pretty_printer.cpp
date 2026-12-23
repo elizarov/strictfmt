@@ -766,7 +766,10 @@ private:
                     continuationIndent = output_.State().pendingIndentLevel.value_or(indentLevel_) + 1;
                 }
                 if (continuationIndent) {
-                    context.leadingSeparator = FormatLayoutLeadingSeparator{first->node, *continuationIndent};
+                    const auto placement = layoutTree_->Chains().Lookup(first->node);
+                    if (!placement || placement->requiredBreak) {
+                        context.leadingSeparator = FormatLayoutLeadingSeparator{first->node, *continuationIndent};
+                    }
                     output_.SetPendingIndent(*continuationIndent);
                 }
             }
@@ -910,8 +913,9 @@ private:
             output_.State().atLineStart ? CurrentColumn() / indentWidth_ : CurrentLineIndentLevel();
         BufferFollowingAttachedComments(true);
         const PrintToken& last = pendingTokens_.back();
-        const PrintToken* next = activeTokens_ != nullptr && last.sourceIndex + 1 < activeTokens_->size() ?
-            &(*activeTokens_)[last.sourceIndex + 1] : nullptr;
+        const PrintToken* next = activeTokens_ != nullptr && last.sourceIndex + 1 < activeTokens_->size()
+            ? &(*activeTokens_)[last.sourceIndex + 1]
+            : nullptr;
         const bool macroContinuation = PrintTokenContinuesMacroLine(last, next);
         FlushPendingTokens({}, macroContinuation);
         if (!itemIndent) {
@@ -1117,10 +1121,11 @@ private:
             if (definition) {
                 layoutTree_->Chains().AnalyzeDirective(currentTokenIndex_);
             }
-            const FormatLayoutRegionContext* plan =
-                definition && !layoutTree_->Lists().PreprocessorIndent(current) ? layoutTree_->Lists().PlanPreprocessor(
+            const FormatLayoutRegionContext* plan = definition && !layoutTree_->Lists().PreprocessorIndent(current)
+                ? layoutTree_->Lists().PlanPreprocessor(
                     currentTokenIndex_, pendingTokens_, output_.State().pendingIndentLevel.value_or(indentLevel_ + 1)
-                ) : nullptr;
+                )
+                : nullptr;
             FlushPendingTokens(plan == nullptr ? FormatLayoutRegionContext{} : *plan);
             if (plan != nullptr) {
                 output_.SetPendingIndent(layoutTree_->Lists().ResolvePreprocessor());
@@ -1583,8 +1588,9 @@ private:
         }
         UpdateConditionalScopeState(token, lineDirectiveKind);
         const std::optional<int> includeInitializerContinuationIndent =
-            isInclude && token.parentKind == SyntaxNodeKind::InitDeclarator && output_.State().lineHasText ?
-                std::optional<int>(CurrentLineIndentLevel() + 1) : std::nullopt;
+            isInclude && token.parentKind == SyntaxNodeKind::InitDeclarator && output_.State().lineHasText
+                ? std::optional<int>(CurrentLineIndentLevel() + 1)
+                : std::nullopt;
         layoutTree_->Chains().FinishBoundary(listItemIndent.value_or(indentLevel_));
         const std::optional<int> continuationIndent = DirectiveContinuationIndent(listItemIndent);
         const SyntaxNode* selectedPrefix = token.node;
@@ -1598,8 +1604,9 @@ private:
             const SyntaxNode* list = SelectedPrefixList(selectedPrefix);
             if (list != nullptr && !layoutTree_->Lists().SelectedItemIndent(list)) {
                 const int headerIndent = listItemIndent.value_or(
-                    output_.State().lineHasText ? CurrentLineIndentLevel() + 1 :
-                        output_.State().pendingIndentLevel.value_or(indentLevel_)
+                    output_.State().lineHasText
+                        ? CurrentLineIndentLevel() + 1
+                        : output_.State().pendingIndentLevel.value_or(indentLevel_)
                 );
                 layoutTree_->Lists().RecordSelectedHeader(list, headerIndent);
             }
@@ -1607,13 +1614,14 @@ private:
         if (output_.State().lineHasText) {
             NewLine();
         }
-        const std::string outputLine =
-            listConditional && !token.structuredPreprocessor && listItemIndent ? FormatPreprocessorText(token.text, {
+        const std::string outputLine = listConditional && !token.structuredPreprocessor && listItemIndent
+            ? FormatPreprocessorText(token.text, {
                 .payloadIndent = *listItemIndent,
                 .indentWidth = indentWidth_,
                 .tabWidth = tabWidth_,
                 .spacesBeforeTrailingComments = config_.spacesBeforeTrailingComments
-            }) : line;
+            })
+            : line;
         output_.WriteVerbatim(outputLine);
         NewLine();
         if (closesConditionalBlockHeader) {
@@ -1627,8 +1635,9 @@ private:
                 selectedPrefix->parent == list &&
                 SyntaxNodeKindHasClass(lineDirectiveKind, SyntaxNodeClass::EndifDirective)
             ) {
-                const SyntaxNodeKind closeKind = list->kind == SyntaxNodeKind::InitializerList ?
-                    SyntaxNodeKind::RightBrace : SyntaxNodeKind::RightParen;
+                const SyntaxNodeKind closeKind = list->kind == SyntaxNodeKind::InitializerList
+                    ? SyntaxNodeKind::RightBrace
+                    : SyntaxNodeKind::RightParen;
                 if (
                     const auto itemIndent =
                         layoutTree_->Lists().BeginSelectedList(list, DirectTokenChild(*list, closeKind))
@@ -1969,8 +1978,9 @@ private:
         const bool functionBlock = token.parentKind == SyntaxNodeKind::CompoundStatement &&
             token.grandParentKind == SyntaxNodeKind::FunctionDefinition;
         int openLineIndent = layoutTree_->BlockIndent(token.node).value_or(splitListItemIndent.value_or(
-            token.inMacroValue || functionBlock ? indentLevel_ :
-                (output_.State().lineHasText ? CurrentLineIndentLevel() : indentLevel_)
+            token.inMacroValue || functionBlock
+                ? indentLevel_
+                : (output_.State().lineHasText ? CurrentLineIndentLevel() : indentLevel_)
         ));
         if (token.parentKind == SyntaxNodeKind::RequirementSeq && token.inTemplateDeclaration && token.inRequiresClause)
         {
@@ -2013,10 +2023,12 @@ private:
     void PrintRightBrace(
         const PrintToken& token, const PrintToken* previous, const PrintToken* next, const PrintToken* rawNext
     ) {
-        const SyntaxNode* block = token.parentKind == SyntaxNodeKind::BlockScopeClose ?
-            NearestAncestor(token, SyntaxNodeKind::CompoundStatement) : (
-                token.node != nullptr && token.parentKind == SyntaxNodeKind::CompoundStatement ? token.node->parent :
-                    nullptr
+        const SyntaxNode* block = token.parentKind == SyntaxNodeKind::BlockScopeClose
+            ? NearestAncestor(token, SyntaxNodeKind::CompoundStatement)
+            : (
+                token.node != nullptr && token.parentKind == SyntaxNodeKind::CompoundStatement
+                    ? token.node->parent
+                    : nullptr
             );
         if (!compactRightBraceRoles_.empty()) {
             const BraceRole role = compactRightBraceRoles_.back();

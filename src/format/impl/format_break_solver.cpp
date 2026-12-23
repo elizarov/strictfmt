@@ -275,8 +275,10 @@ private:
         return SolveTokenText(token, FormatTokenText(FormatBreakTokenValue(token)), column, indentLevel, lineHasText);
     }
 
-    void AddChoice(NodeResult& result, int nodeId, FormatBreakChoice choice, int indentLevel = -1) {
-        result.choices = choiceHistory_.AddChoice(result.choices, nodeId, choice, indentLevel);
+    void AddChoice(
+        NodeResult& result, int nodeId, FormatBreakChoice choice, int indentLevel = -1, int chainBaseIndent = -1
+    ) {
+        result.choices = choiceHistory_.AddChoice(result.choices, nodeId, choice, indentLevel, chainBaseIndent);
     }
     void AddAttachedChainOperator(NodeResult& result, const FormatBreakToken& op) {
         result.choices = choiceHistory_.AddAttachedOperator(result.choices, FormatBreakTokenValue(op).sourceIndex);
@@ -440,13 +442,8 @@ private:
             case FormatBreakNodeKind::BodyHeader:
                 return SolveBodyHeaderAlternatives(node, column, indentLevel, lineHasText);
             case FormatBreakNodeKind::Chain: {
-                if (node.chainKind == FormatBreakChainKind::TernaryBeforeOperator) {
-                    NodeResults alternatives =
-                        SolveChainSplitBeforeOperatorAlternatives(node, column, indentLevel, lineHasText);
-                    if (auto compact = SolveCompactOneLine(node, column, indentLevel, lineHasText)) {
-                        alternatives.push_back(std::move(*compact));
-                    }
-                    return alternatives;
+                if (node.chainKind == FormatBreakChainKind::Ternary) {
+                    return SolveTernaryAlternatives(node, column, indentLevel, lineHasText);
                 }
                 if (node.forceSplit) {
                     if (node.chainKind == FormatBreakChainKind::StreamBeforeOperator) {
@@ -460,27 +457,7 @@ private:
                     if (node.chainKind == FormatBreakChainKind::MemberBeforeOperator) {
                         return SolveChainSplitBeforeOperatorAlternatives(node, column, indentLevel, lineHasText);
                     }
-                    if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() > 2) {
-                        return SolveTernaryChainSplitAlternatives(node, column, indentLevel, lineHasText);
-                    }
-                    if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() == 2) {
-                        return SolveSingleTernaryAlternatives(
-                            node, column, indentLevel, lineHasText, FormatBreakChoice::Split
-                        );
-                    }
                     return SolveChainSplitAfterOperatorAlternatives(node, column, indentLevel, lineHasText);
-                }
-                if (node.ternaryRequiresQuestionBreak || node.ternaryRequiresColonBreaks) {
-                    if (node.operators.size() > 2) {
-                        return SolveTernaryChainSplitAlternatives(node, column, indentLevel, lineHasText);
-                    }
-                    if (node.operators.size() == 2) {
-                        const FormatBreakChoice choice = node.ternaryRequiresQuestionBreak &&
-                            node.ternaryRequiresColonBreaks ? FormatBreakChoice::Split :
-                            node.ternaryRequiresQuestionBreak ? FormatBreakChoice::TernaryBreakAfterQuestion :
-                            FormatBreakChoice::TernaryBreakAfterColon;
-                        return SolveSingleTernaryAlternatives(node, column, indentLevel, lineHasText, choice);
-                    }
                 }
                 NodeResults alternatives;
                 for (NodeResult compact : SolveChainCompactAlternatives(node, column, indentLevel, lineHasText)) {
@@ -519,24 +496,6 @@ private:
                         node, column, indentLevel, lineHasText
                     )) {
                         alternatives.push_back(std::move(candidate));
-                    }
-                } else if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() > 2) {
-                    for (NodeResult candidate : SolveTernaryChainSplitAlternatives(
-                        node, column, indentLevel, lineHasText
-                    )) {
-                        alternatives.push_back(std::move(candidate));
-                    }
-                } else if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() == 2) {
-                    for (const FormatBreakChoice choice : {
-                        FormatBreakChoice::TernaryBreakAfterQuestion,
-                        FormatBreakChoice::TernaryBreakAfterColon,
-                        FormatBreakChoice::Split,
-                    }) {
-                        for (NodeResult candidate : SolveSingleTernaryAlternatives(
-                            node, column, indentLevel, lineHasText, choice
-                        )) {
-                            alternatives.push_back(std::move(candidate));
-                        }
                     }
                 } else {
                     for (NodeResult candidate : SolveChainSplitAfterOperatorAlternatives(
@@ -1277,9 +1236,9 @@ private:
         if (detachLeaf && result.endLineHasText) {
             AppendBreak(result, nextOpenIndent, node.breakCost);
         }
-        NodeResult leaf = detachLeaf ?
-            Solve(*stack.leaf, result.endColumn, result.endIndentLevel, result.endLineHasText) :
-            SolveNodeWithoutBreaks(*stack.leaf, result.endColumn, result.endIndentLevel, result.endLineHasText);
+        NodeResult leaf = detachLeaf
+            ? Solve(*stack.leaf, result.endColumn, result.endIndentLevel, result.endLineHasText)
+            : SolveNodeWithoutBreaks(*stack.leaf, result.endColumn, result.endIndentLevel, result.endLineHasText);
         if (!leaf.valid) {
             return {};
         }
@@ -1344,9 +1303,9 @@ private:
         if (detachLeaf && result.endLineHasText) {
             AppendBreak(result, nextOpenIndent, node.breakCost);
         }
-        NodeResult leaf = detachLeaf ?
-            Solve(*stack.leaf, result.endColumn, result.endIndentLevel, result.endLineHasText) :
-            SolveNodeWithoutBreaks(*stack.leaf, result.endColumn, result.endIndentLevel, result.endLineHasText);
+        NodeResult leaf = detachLeaf
+            ? Solve(*stack.leaf, result.endColumn, result.endIndentLevel, result.endLineHasText)
+            : SolveNodeWithoutBreaks(*stack.leaf, result.endColumn, result.endIndentLevel, result.endLineHasText);
         if (!leaf.valid) {
             return {};
         }
@@ -1653,8 +1612,9 @@ private:
 
     FormatBreakChoice ChoiceFor(const NodeResult& result, const FormatBreakNode& node) {
         const std::optional<FormatBreakChoice> choice = choiceHistory_.Find(result.choices, node.id);
-        return choice == FormatBreakChoice::CompactWithTrailingComma ? FormatBreakChoice::Compact :
-            choice.value_or(FormatBreakChoice::Compact);
+        return choice == FormatBreakChoice::CompactWithTrailingComma
+            ? FormatBreakChoice::Compact
+            : choice.value_or(FormatBreakChoice::Compact);
     }
 
     static bool IsBreakingChoice(FormatBreakChoice choice) { return choice != FormatBreakChoice::Compact; }
@@ -1835,9 +1795,6 @@ private:
     bool RequiresChainCompactExtraLinesGuard(const FormatBreakNode& node) {
         if (!node.operands.empty() && ContainsForceSplitAdjacentStrings(*node.operands.back())) {
             return true;
-        }
-        if (node.chainKind == FormatBreakChainKind::Ternary) {
-            return node.operators.size() > 2;
         }
         if (node.chainKind == FormatBreakChainKind::StreamBeforeOperator) {
             return true;
@@ -2858,37 +2815,174 @@ private:
         return best;
     }
 
+    NodeResults SolveTernaryCompactAlternatives(
+        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText, bool rows
+    ) {
+        if (node.forceSplit || node.operands.empty() || (rows && node.operators.size() <= 2)) {
+            return {};
+        }
+        NodeResults alternatives;
+        for (const NodeResult& first : SolveAlternatives(*node.operands.front(), column, indentLevel, lineHasText)) {
+            const int splitBaseIndent = node.requiredChainBreakBaseIndent.value_or(first.endIndentLevel);
+            NodeResult prefix{
+                .valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText
+            };
+            AddChoice(
+                prefix,
+                node.id,
+                rows ? FormatBreakChoice::TernaryCompactRows : FormatBreakChoice::Compact,
+                indentLevel,
+                rows ? splitBaseIndent : -1
+            );
+            Merge(prefix, first);
+            for (size_t index = 0; index < node.operators.size() && prefix.valid; ++index) {
+                const auto& op = node.operators[index];
+                if (rows && FormatBreakTokenSyntaxKind(op) == SyntaxNodeKind::Colon) {
+                    AppendBreak(prefix, splitBaseIndent + 1, node.breakCost);
+                }
+                if (index < node.commentsBeforeOperators.size()) {
+                    for (const auto& comment : node.commentsBeforeOperators[index]) {
+                        if (!AddCompactToken(prefix, comment, true)) {
+                            prefix.valid = false;
+                            break;
+                        }
+                    }
+                }
+                if (!prefix.valid || !AddCompactToken(prefix, op, true)) {
+                    prefix.valid = false;
+                    break;
+                }
+                if (index + 1 < node.operators.size() && !AppendCompactOneLine(*node.operands[index + 1], prefix, true))
+                {
+                    prefix.valid = false;
+                }
+            }
+            if (!prefix.valid || HasOverflow(prefix)) {
+                continue;
+            }
+            // Only the first condition and final fallback can expand around the compact middle.
+            // Keep their alternatives until all inline operators and surrounding suffixes are priced.
+            for (const NodeResult& last : SolveAlternatives(
+                *node.operands.back(), prefix.endColumn, prefix.endIndentLevel, prefix.endLineHasText
+            )) {
+                NodeResult candidate = prefix;
+                Merge(candidate, last);
+                if (!HasOverflow(candidate)) {
+                    AddPrunedResult(alternatives, std::move(candidate));
+                }
+            }
+        }
+        SortPrunedResults(alternatives);
+        return alternatives;
+    }
+
+    NodeResults SolveTernaryAlternatives(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText) {
+        NodeResults alternatives = SolveChainSplitBeforeOperatorAlternatives(node, column, indentLevel, lineHasText);
+        for (bool rows : {true, false}) {
+            for (NodeResult candidate : SolveTernaryCompactAlternatives(node, column, indentLevel, lineHasText, rows)) {
+                AddPrunedResult(alternatives, std::move(candidate));
+            }
+        }
+        SortPrunedResults(alternatives);
+        return alternatives;
+    }
+
     NodeResults SolveChainSplitBeforeOperatorAlternatives(
         const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
     ) {
-        const int splitBaseIndent = node.requiredChainBreakBaseIndent.value_or(indentLevel);
-        NodeResult
-            result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
-        AddChoice(result, node.id, FormatBreakChoice::Split, splitBaseIndent);
-        NodeResults current{result};
-        for (size_t index = 0; index < node.operands.size(); ++index) {
-            NodeResults next;
-            for (NodeResult prefix : current) {
-                if (index > 0) {
-                    const auto step = FormatBreakMemberStep(node, index - 1);
-                    if (step.breakBefore) {
-                        AppendBreak(prefix, splitBaseIndent + step.indent, node.breakCost);
+        NodeResults alternatives;
+        if (node.operands.empty()) {
+            return alternatives;
+        }
+        const bool ternary = node.chainKind == FormatBreakChainKind::Ternary;
+        std::vector<std::pair<int, NodeResults>> frontiers;
+        for (const NodeResult& first : SolveAlternatives(*node.operands.front(), column, indentLevel, lineHasText)) {
+            const int splitBaseIndent =
+                node.requiredChainBreakBaseIndent.value_or(ternary ? first.endIndentLevel : indentLevel);
+            NodeResult initial{
+                .valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText
+            };
+            AddChoice(
+                initial,
+                node.id,
+                FormatBreakChoice::Split,
+                ternary ? indentLevel : splitBaseIndent,
+                ternary ? splitBaseIndent : -1
+            );
+            Merge(initial, first);
+            auto frontier = std::find_if(frontiers.begin(), frontiers.end(), [splitBaseIndent](const auto& entry) {
+                return entry.first == splitBaseIndent;
+            });
+            if (frontier == frontiers.end()) {
+                frontiers.emplace_back(splitBaseIndent, NodeResults{});
+                frontier = frontiers.end() - 1;
+            }
+            AddPrunedResult(frontier->second, std::move(initial));
+        }
+        // Chain bases and the latest question mark's indentation affect later operators.
+        // Keep separate frontiers until those continuations have been priced.
+        for (auto& [splitBaseIndent, current] : frontiers) {
+            std::vector<std::pair<int, NodeResults>> operatorFrontiers;
+            operatorFrontiers.emplace_back(splitBaseIndent, std::move(current));
+            for (size_t index = 1; index < node.operands.size(); ++index) {
+                std::vector<std::pair<int, NodeResults>> next;
+                for (auto& [previousIndent, prefixes] : operatorFrontiers) {
+                    SortPrunedResults(prefixes);
+                    for (NodeResult prefix : prefixes) {
+                        const auto step = FormatBreakMemberStep(node, index - 1);
+                        const auto& op = node.operators[index - 1];
+                        int operatorIndent = splitBaseIndent + step.indent;
+                        if (ternary) {
+                            if (FormatBreakTokenSyntaxKind(op) == SyntaxNodeKind::Question) {
+                                if (FormatBreakHasCode(*node.operands[index - 1])) {
+                                    operatorIndent =
+                                        std::max({operatorIndent, previousIndent + 1, prefix.endIndentLevel + 1});
+                                }
+                            } else if (
+                                FormatBreakTokenSyntaxKind(op) == SyntaxNodeKind::Colon &&
+                                index > 1 &&
+                                FormatBreakTokenSyntaxKind(node.operators[index - 2]) == SyntaxNodeKind::Question
+                            ) {
+                                operatorIndent = previousIndent;
+                            }
+                            if (op.token != nullptr) {
+                                prefix.choices = choiceHistory_.AddOperatorIndent(
+                                    prefix.choices, FormatBreakTokenValue(op).sourceIndex, operatorIndent
+                                );
+                            }
+                        }
+                        if (step.breakBefore) {
+                            AppendBreak(prefix, operatorIndent, node.breakCost);
+                        }
+                        AppendCommentsBeforeChainOperator(node, index - 1, prefix);
+                        AppendToken(prefix, op);
+                        const int continuationIndent = ternary ? operatorIndent : splitBaseIndent;
+                        auto frontier = std::find_if(next.begin(), next.end(), [continuationIndent](const auto& entry) {
+                            return entry.first == continuationIndent;
+                        });
+                        if (frontier == next.end()) {
+                            next.emplace_back(continuationIndent, NodeResults{});
+                            frontier = next.end() - 1;
+                        }
+                        for (const NodeResult& operand : SolveAlternatives(
+                            *node.operands[index], prefix.endColumn, prefix.endIndentLevel, prefix.endLineHasText
+                        )) {
+                            NodeResult candidate = prefix;
+                            Merge(candidate, operand);
+                            AddPrunedResult(frontier->second, std::move(candidate));
+                        }
                     }
-                    AppendCommentsBeforeChainOperator(node, index - 1, prefix);
-                    AppendToken(prefix, node.operators[index - 1]);
                 }
-                for (const NodeResult& operand : SolveAlternatives(
-                    *node.operands[index], prefix.endColumn, prefix.endIndentLevel, prefix.endLineHasText
-                )) {
-                    NodeResult candidate = prefix;
-                    Merge(candidate, operand);
-                    AddPrunedResult(next, std::move(candidate));
+                operatorFrontiers = std::move(next);
+            }
+            for (auto& [operatorIndent, candidates] : operatorFrontiers) {
+                for (NodeResult& candidate : candidates) {
+                    AddPrunedResult(alternatives, std::move(candidate));
                 }
             }
-            SortPrunedResults(next);
-            current = std::move(next);
         }
-        return current;
+        SortPrunedResults(alternatives);
+        return alternatives;
     }
 
     NodeResult SolveChainSplitBeforeOperator(
@@ -2923,9 +3017,9 @@ private:
             AppendCommentsBeforeChainOperator(node, index, result);
             AppendToken(result, node.operators[index]);
             const bool finalOperand = index + 1 == node.operands.size() - 1;
-            NodeResult operand = finalOperand ?
-                Solve(*node.operands[index + 1], result.endColumn, result.endIndentLevel, result.endLineHasText) :
-                SolveNodeWithoutBreaks(
+            NodeResult operand = finalOperand
+                ? Solve(*node.operands[index + 1], result.endColumn, result.endIndentLevel, result.endLineHasText)
+                : SolveNodeWithoutBreaks(
                     *node.operands[index + 1], result.endColumn, result.endIndentLevel, result.endLineHasText
                 );
             if (!operand.valid) {
@@ -2955,9 +3049,9 @@ private:
         AppendBreak(result, indentLevel + 1, node.breakCost);
         for (size_t index = 1; index < node.operands.size(); ++index) {
             const bool finalOperand = index + 1 == node.operands.size();
-            NodeResult operand = finalOperand ?
-                Solve(*node.operands[index], result.endColumn, result.endIndentLevel, result.endLineHasText) :
-                SolveNodeWithoutBreaks(
+            NodeResult operand = finalOperand
+                ? Solve(*node.operands[index], result.endColumn, result.endIndentLevel, result.endLineHasText)
+                : SolveNodeWithoutBreaks(
                     *node.operands[index], result.endColumn, result.endIndentLevel, result.endLineHasText
                 );
             if (!operand.valid) {
@@ -3096,103 +3190,15 @@ private:
         return best;
     }
 
-    NodeResults SolveTernaryChainSplitAlternatives(
-        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText
-    ) {
-        const int splitBaseIndent = node.requiredChainBreakBaseIndent.value_or(indentLevel);
-        NodeResult
-            result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
-        AddChoice(result, node.id, FormatBreakChoice::Split, splitBaseIndent);
-        NodeResults current{result};
-        for (size_t index = 0; index < node.operands.size(); ++index) {
-            NodeResults next;
-            for (const NodeResult& prefix : current) {
-                for (const NodeResult& operand : SolveAlternatives(
-                    *node.operands[index], prefix.endColumn, prefix.endIndentLevel, prefix.endLineHasText
-                )) {
-                    NodeResult candidate = prefix;
-                    Merge(candidate, operand);
-                    if (index < node.operators.size()) {
-                        AppendToken(candidate, node.operators[index]);
-                        if (
-                            FormatBreakTokenKind(node.operators[index]) == PrintTokenKind::Known &&
-                            FormatBreakTokenSyntaxKind(node.operators[index]) == SyntaxNodeKind::Colon
-                        ) {
-                            AppendBreak(candidate, splitBaseIndent + 1, node.breakCost);
-                        }
-                    }
-                    AddPrunedResult(next, std::move(candidate));
-                }
-            }
-            SortPrunedResults(next);
-            current = std::move(next);
-        }
-        return current;
-    }
-
-    NodeResult SolveTernaryChainSplit(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText) {
-        NodeResult best;
-        for (const NodeResult& candidate : SolveTernaryChainSplitAlternatives(node, column, indentLevel, lineHasText)) {
-            if (Better(candidate, best)) {
-                best = candidate;
-            }
-        }
-        return best;
-    }
-
-    NodeResults SolveSingleTernaryAlternatives(
-        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText, FormatBreakChoice choice
-    ) {
-        const int splitBaseIndent = node.requiredChainBreakBaseIndent.value_or(indentLevel);
-        const bool breakAfterQuestion =
-            choice == FormatBreakChoice::TernaryBreakAfterQuestion || choice == FormatBreakChoice::Split;
-        const bool breakAfterColon =
-            choice == FormatBreakChoice::TernaryBreakAfterColon || choice == FormatBreakChoice::Split;
-        const int continuationIndent = node.flatSplitIndent ? splitBaseIndent : splitBaseIndent + 1;
-        NodeResult
-            result{.valid = true, .endColumn = column, .endIndentLevel = indentLevel, .endLineHasText = lineHasText};
-        AddChoice(result, node.id, choice, splitBaseIndent);
-        NodeResults current{result};
-        for (size_t index = 0; index < node.operands.size(); ++index) {
-            NodeResults next;
-            for (const NodeResult& prefix : current) {
-                for (const NodeResult& operand : SolveAlternatives(
-                    *node.operands[index], prefix.endColumn, prefix.endIndentLevel, prefix.endLineHasText
-                )) {
-                    NodeResult candidate = prefix;
-                    Merge(candidate, operand);
-                    if (index < node.operators.size()) {
-                        AppendToken(candidate, node.operators[index]);
-                        if ((index == 0 && breakAfterQuestion) || (index == 1 && breakAfterColon)) {
-                            AppendBreak(candidate, continuationIndent, node.breakCost);
-                        }
-                    }
-                    AddPrunedResult(next, std::move(candidate));
-                }
-            }
-            SortPrunedResults(next);
-            current = std::move(next);
-        }
-        return current;
-    }
-
-    NodeResult SolveSingleTernary(
-        const FormatBreakNode& node, int column, int indentLevel, bool lineHasText, FormatBreakChoice choice
-    ) {
-        NodeResult best;
-        for (
-            const NodeResult& candidate : SolveSingleTernaryAlternatives(node, column, indentLevel, lineHasText, choice)
-        ) {
-            if (Better(candidate, best)) {
-                best = candidate;
-            }
-        }
-        return best;
-    }
-
     NodeResult SolveChain(const FormatBreakNode& node, int column, int indentLevel, bool lineHasText) {
-        if (node.chainKind == FormatBreakChainKind::TernaryBeforeOperator) {
-            return SolveChainSplitBeforeOperator(node, column, indentLevel, lineHasText);
+        if (node.chainKind == FormatBreakChainKind::Ternary) {
+            NodeResult best;
+            for (const NodeResult& candidate : SolveTernaryAlternatives(node, column, indentLevel, lineHasText)) {
+                if (Better(candidate, best)) {
+                    best = candidate;
+                }
+            }
+            return best;
         }
         if (node.forceSplit) {
             if (node.chainKind == FormatBreakChainKind::StreamBeforeOperator) {
@@ -3204,25 +3210,7 @@ private:
             if (node.chainKind == FormatBreakChainKind::MemberBeforeOperator) {
                 return SolveChainSplitBeforeOperator(node, column, indentLevel, lineHasText);
             }
-            if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() > 2) {
-                return SolveTernaryChainSplit(node, column, indentLevel, lineHasText);
-            }
-            if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() == 2) {
-                return SolveSingleTernary(node, column, indentLevel, lineHasText, FormatBreakChoice::Split);
-            }
             return SolveChainSplitAfterOperator(node, column, indentLevel, lineHasText);
-        }
-        if (node.ternaryRequiresQuestionBreak || node.ternaryRequiresColonBreaks) {
-            if (node.operators.size() > 2) {
-                return SolveTernaryChainSplit(node, column, indentLevel, lineHasText);
-            }
-            if (node.operators.size() == 2) {
-                const FormatBreakChoice choice =
-                    node.ternaryRequiresQuestionBreak && node.ternaryRequiresColonBreaks ? FormatBreakChoice::Split :
-                        node.ternaryRequiresQuestionBreak ? FormatBreakChoice::TernaryBreakAfterQuestion :
-                        FormatBreakChoice::TernaryBreakAfterColon;
-                return SolveSingleTernary(node, column, indentLevel, lineHasText, choice);
-            }
         }
         NodeResult compact = SolveChainCompact(node, column, indentLevel, lineHasText);
         if (
@@ -3266,29 +3254,6 @@ private:
                 return best;
             }
             return Better(split, best) ? split : best;
-        }
-        if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() > 2) {
-            NodeResult split = SolveTernaryChainSplit(node, column, indentLevel, lineHasText);
-            return Better(split, compact) ? split : compact;
-        }
-        if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() == 2) {
-            NodeResult best = compact;
-            NodeResults alternatives{
-                SolveSingleTernary(
-                    node, column, indentLevel, lineHasText, FormatBreakChoice::TernaryBreakAfterQuestion
-                ),
-                SolveSingleTernary(node, column, indentLevel, lineHasText, FormatBreakChoice::TernaryBreakAfterColon),
-                SolveSingleTernary(node, column, indentLevel, lineHasText, FormatBreakChoice::Split),
-            };
-            for (const NodeResult& alternative : alternatives) {
-                if (Better(alternative, best)) {
-                    best = alternative;
-                }
-            }
-            if (compact.valid && best.valid && CompactLineEndsOverLimit(compact) && !HasOverflow(best)) {
-                return best;
-            }
-            return best;
         }
         NodeResult split = SolveChainSplitAfterOperator(node, column, indentLevel, lineHasText);
         if (

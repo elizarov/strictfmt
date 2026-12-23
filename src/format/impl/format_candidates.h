@@ -103,8 +103,9 @@ class FormatCandidateOrder {
 public:
     explicit FormatCandidateOrder(int columnLimit) : columnLimit_(columnLimit) {}
     int CurrentLineOverflow(const FormatLayoutCandidate& result) const {
-        return result.endLineHasText && !result.currentLineOverflowRecorded ?
-            std::max(0, result.endColumn - columnLimit_) : 0;
+        return result.endLineHasText && !result.currentLineOverflowRecorded
+            ? std::max(0, result.endColumn - columnLimit_)
+            : 0;
     }
     int MaximumOverflow(const FormatLayoutCandidate& result) const;
     bool HasOverflow(const FormatLayoutCandidate& result) const;

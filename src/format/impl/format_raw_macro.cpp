@@ -502,8 +502,9 @@ std::string PreservePreprocessorLines(std::string_view text, int tabWidth, int s
     size_t start = 0;
     while (start <= normalized.size()) {
         const size_t end = normalized.find('\n', start);
-        const std::string_view line = end == std::string::npos ? std::string_view(normalized).substr(start) :
-            std::string_view(normalized).substr(start, end - start);
+        const std::string_view line = end == std::string::npos
+            ? std::string_view(normalized).substr(start)
+            : std::string_view(normalized).substr(start, end - start);
         if (!result.empty()) {
             result.push_back('\n');
         }

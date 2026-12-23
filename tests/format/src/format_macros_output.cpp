@@ -51,9 +51,10 @@
 
 #define CONTEXT_DETAIL_FMT(context, ...) CONTEXT_DETAIL((context), std::format(__VA_ARGS__))
 
-#define LOG(level)                                                                       \
-    level < candidates::sdk::logging::GetLogLevel() ? candidates::sdk::logging::Noop{} : \
-        candidates::sdk::logging::LogHelper(level).AsLvalue()
+#define LOG(level)                                  \
+    level < candidates::sdk::logging::GetLogLevel() \
+        ? candidates::sdk::logging::Noop{}          \
+        : candidates::sdk::logging::LogHelper(level).AsLvalue()
 
 #define LOG_ERROR() LOG(userver::logging::Level::kError)
 
@@ -2442,10 +2443,11 @@
 #define FORMAT_FIELD(field) \
     (field.has_value() ? std::optional<std::string>(fmt::format("{}={}", NAME_OF(field), field.value())) : std::nullopt)
 
-#define FORMAT_ENUM_FIELD(field)                                                                                     \
-    (                                                                                                                \
-        field.has_value() ?                                                                                          \
-            std::optional<std::string>(fmt::format("{}={}", NAME_OF(field), ToString(field.value()))) : std::nullopt \
+#define FORMAT_ENUM_FIELD(field)                                                                        \
+    (                                                                                                   \
+        field.has_value()                                                                               \
+            ? std::optional<std::string>(fmt::format("{}={}", NAME_OF(field), ToString(field.value()))) \
+            : std::nullopt                                                                              \
     )
 
 #define CREATE_MEMBER_CHECKER(member)                                  \
@@ -2748,29 +2750,33 @@
     constexpr static bool IsObject = std::same_as<std::remove_cvref_t<T>, Object>;
 
 #define TO_CHANGED_FIELD_OVERRIDE(new_val, old_val, is_disabling, string_name, field) \
-    old_val ? ToChangedField(                                                         \
-        string_name,                                                                  \
-        is_disabling,                                                                 \
-        new_val,                                                                      \
-        *old_val,                                                                     \
-        &std::decay_t<decltype(new_val)>::field,                                      \
-        &std::decay_t<decltype(*(old_val))>::field                                    \
-    ) : ChangedField<decltype(new_val.field)>(string_name, new_val.field, kRequireChecking, kWasNotChanged)
+    old_val                                                                           \
+        ? ToChangedField(                                                             \
+            string_name,                                                              \
+            is_disabling,                                                             \
+            new_val,                                                                  \
+            *old_val,                                                                 \
+            &std::decay_t<decltype(new_val)>::field,                                  \
+            &std::decay_t<decltype(*(old_val))>::field                                \
+        )                                                                             \
+        : ChangedField<decltype(new_val.field)>(string_name, new_val.field, kRequireChecking, kWasNotChanged)
 
 #define TO_CHANGED_FIELD(new_val, old_val, is_disabling, field) \
     TO_CHANGED_FIELD_OVERRIDE(new_val, old_val, is_disabling, FieldName(#field), field)
 
 #define TO_CHANGED_FIELD_NESTED_OVERRIDE(new_val, old_val, is_disabling, string_name, inner_field, field) \
-    old_val ? ToChangedField(                                                                             \
-        string_name,                                                                                      \
-        is_disabling,                                                                                     \
-        new_val.inner_field,                                                                              \
-        old_val->inner_field,                                                                             \
-        &decltype(new_val.inner_field)::field,                                                            \
-        &decltype(old_val->inner_field)::field                                                            \
-    ) : ChangedField<decltype(new_val.inner_field.field)>(                                                \
-        string_name, new_val.inner_field.field, kRequireChecking, kWasNotChanged                          \
-    )
+    old_val                                                                                               \
+        ? ToChangedField(                                                                                 \
+            string_name,                                                                                  \
+            is_disabling,                                                                                 \
+            new_val.inner_field,                                                                          \
+            old_val->inner_field,                                                                         \
+            &decltype(new_val.inner_field)::field,                                                        \
+            &decltype(old_val->inner_field)::field                                                        \
+        )                                                                                                 \
+        : ChangedField<decltype(new_val.inner_field.field)>(                                              \
+            string_name, new_val.inner_field.field, kRequireChecking, kWasNotChanged                      \
+        )
 
 #define TO_CHANGED_FIELD_NESTED(new_val, old_val, is_disabling, inner_field, field) \
     TO_CHANGED_FIELD_NESTED_OVERRIDE(                                               \

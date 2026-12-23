@@ -12,7 +12,9 @@ struct FormatChoiceHistory::Entry {
     int lastNodeId = -1;
     int nodeId = -1;
     int indentLevel = -1;
-    std::uint32_t attachedChainOperator = std::numeric_limits<std::uint32_t>::max();
+    int chainBaseIndent = -1;
+    std::uint32_t chainOperator = std::numeric_limits<std::uint32_t>::max();
+    int operatorIndent = -1;
     FormatBreakChoice choice = FormatBreakChoice::Compact;
     bool leaf = false;
 };
@@ -29,12 +31,13 @@ struct FormatChoiceHistory::Impl {
         return &choiceArena_.back();
     }
 
-    const Entry* MakeChoice(int nodeId, FormatBreakChoice choice, int indentLevel) {
+    const Entry* MakeChoice(int nodeId, FormatBreakChoice choice, int indentLevel, int chainBaseIndent) {
         return MakeEntry(Entry{
             .firstNodeId = nodeId,
             .lastNodeId = nodeId,
             .nodeId = nodeId,
             .indentLevel = indentLevel,
+            .chainBaseIndent = chainBaseIndent,
             .choice = choice,
             .leaf = true,
         });
@@ -63,12 +66,18 @@ FormatChoiceHistory::Handle FormatChoiceHistory::Concat(Handle left, Handle righ
     return impl_->ConcatChoices(left, right);
 }
 FormatChoiceHistory::Handle FormatChoiceHistory::AddChoice(
-    Handle history, int nodeId, FormatBreakChoice choice, int indentLevel
+    Handle history, int nodeId, FormatBreakChoice choice, int indentLevel, int chainBaseIndent
 ) {
-    return Concat(history, impl_->MakeChoice(nodeId, choice, indentLevel));
+    return Concat(history, impl_->MakeChoice(nodeId, choice, indentLevel, chainBaseIndent));
 }
 FormatChoiceHistory::Handle FormatChoiceHistory::AddAttachedOperator(Handle history, std::uint32_t sourceIndex) {
-    return Concat(history, impl_->MakeEntry(Entry{.attachedChainOperator = sourceIndex, .leaf = true}));
+    return Concat(history, impl_->MakeEntry(Entry{.chainOperator = sourceIndex, .leaf = true}));
+}
+FormatChoiceHistory::Handle FormatChoiceHistory::AddOperatorIndent(
+    Handle history, std::uint32_t sourceIndex, int indent
+) {
+    return
+        Concat(history, impl_->MakeEntry(Entry{.chainOperator = sourceIndex, .operatorIndent = indent, .leaf = true}));
 }
 std::optional<FormatBreakChoice> FormatChoiceHistory::Find(Handle tree, int nodeId) {
     if (tree == nullptr || nodeId < tree->firstNodeId || nodeId > tree->lastNodeId) {
@@ -109,6 +118,7 @@ FormatBreakSolution FormatChoiceHistory::Materialize(Handle history, size_t choi
     FormatBreakSolution solution;
     solution.choices.assign(choiceCount, FormatBreakChoice::Compact);
     solution.indentLevels.assign(choiceCount, -1);
+    solution.chainBaseIndents.assign(choiceCount, -1);
     std::vector<bool> assigned(choiceCount, false);
     std::vector<bool> visited(history == nullptr ? 0 : history->index + 1, false);
     std::vector<Handle> pending;
@@ -132,12 +142,30 @@ FormatBreakSolution FormatChoiceHistory::Materialize(Handle history, size_t choi
         if (index < choiceCount && !assigned[index]) {
             solution.choices[index] = entry->choice;
             solution.indentLevels[index] = entry->indentLevel;
+            solution.chainBaseIndents[index] = entry->chainBaseIndent;
             assigned[index] = true;
         }
-        if (entry->attachedChainOperator != std::numeric_limits<std::uint32_t>::max()) {
-            solution.attachedChainOperators.push_back(entry->attachedChainOperator);
+        if (entry->chainOperator != std::numeric_limits<std::uint32_t>::max()) {
+            if (entry->operatorIndent >= 0) {
+                solution.chainOperatorIndents.emplace_back(entry->chainOperator, entry->operatorIndent);
+            } else {
+                solution.attachedChainOperators.push_back(entry->chainOperator);
+            }
         }
     }
+    std::stable_sort(
+        solution.chainOperatorIndents.begin(), solution.chainOperatorIndents.end(), [](const auto& a, const auto& b) {
+            return a.first < b.first;
+        }
+    );
+    solution.chainOperatorIndents.erase(
+        std::unique(
+            solution.chainOperatorIndents.begin(),
+            solution.chainOperatorIndents.end(),
+            [](const auto& a, const auto& b) { return a.first == b.first; }
+        ),
+        solution.chainOperatorIndents.end()
+    );
     std::sort(solution.attachedChainOperators.begin(), solution.attachedChainOperators.end());
     solution.attachedChainOperators.erase(
         std::unique(solution.attachedChainOperators.begin(), solution.attachedChainOperators.end()),

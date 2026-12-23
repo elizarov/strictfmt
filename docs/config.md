@@ -41,7 +41,6 @@ Supported top-level keys:
 - `CompactFunctionBodies`: boolean allowing eligible code bodies on one line. The default is `true`; `false` always breaks after a body's opening `{`, including empty bodies.
 - `PackedSplit`: map of [packed-split layout](format.md#parameter-packing-configurable) settings. `Parameters` is boolean and defaults to `true`.
 - `ColonListStyle`: base-class and constructor initializer list style. `Default` (the default) breaks after `:` and `,` according to width; [`ForceBeforeComma`](format.md#forced-comma-first-colon-lists-configurable) forces breaks before commas, with an optional break before the colon for a single item.
-- `TernaryStyle`: `Default` (the default) or [`OperatorsFirst`](format.md#operator-first-ternaries-configurable), which puts `?` and `:` at the start of continuation lines when a ternary wraps.
 - `IncludeCategories`: optional ordered list of include groups. Each entry requires `Regex`, and may set `Priority`; priorities sort ascending and default to list order. Regexes match the normalized include target with delimiters, such as `'<vector>'` or `'"util/path.h"'`.
 - `MainIncludeChar`: `Quote` (the default) considers quoted includes for main-header detection; `AngleBracket` considers angle-bracket includes.
 - `IncludeIsMainRegex`: allowed suffix regex for [main-header detection](#main-header-detection). The default is `(Test)?$`.

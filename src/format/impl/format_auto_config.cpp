@@ -285,8 +285,9 @@ std::vector<size_t> Candidates(
         ) {
             --previousLine;
         }
-        const size_t earlierLine = previousLine == std::string_view::npos ? std::string_view::npos :
-            source.substr(0, previousLine).find_last_of("\r\n");
+        const size_t earlierLine = previousLine == std::string_view::npos
+            ? std::string_view::npos
+            : source.substr(0, previousLine).find_last_of("\r\n");
         const size_t lineStart = earlierLine == std::string_view::npos ? 0 : earlierLine + 1;
         const size_t nextLine = source.find_first_of("\r\n", problem.start);
         size_t begin = center > 3 ? center - 3 : 0;

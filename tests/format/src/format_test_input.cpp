@@ -6237,3 +6237,13 @@ std::set<std::string> RequireSuffixGroup(
 ) {
    return {};
 }
+
+
+void TernaryMultilineEdges() {
+    if (enabled) {
+        for (auto candidate : candidates) {
+            const int rank = !preferredName.empty() && EqualsInsensitive(candidateName, preferredName) ? 3 : (!preferredName.empty() && (ContainsInsensitive(candidateName, preferredName) || ContainsInsensitive(preferredName, candidateName)) ? 2 : 1);
+        }
+    }
+    const std::string sectionName = key.editCardId.empty() && !config.display.layout.empty() ? FormatText("layout.%s", config.display.layout.c_str()) : key.editCardId.empty() ? "layout" : FormatText("card.%s", key.editCardId.c_str());
+}

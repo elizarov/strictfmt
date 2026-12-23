@@ -478,8 +478,28 @@ private:
             }
             return;
         }
-        const int splitBaseIndent = node.requiredChainBreakBaseIndent.value_or(baseIndent);
-        tree_.Chains().RecordSelection(node, splitBaseIndent);
+        int splitBaseIndent = node.requiredChainBreakBaseIndent.value_or(baseIndent);
+        if (
+            node.id >= 0 &&
+            static_cast<size_t>(node.id) < solution.chainBaseIndents.size() &&
+            solution.chainBaseIndents[static_cast<size_t>(node.id)] >= 0
+        ) {
+            splitBaseIndent = solution.chainBaseIndents[static_cast<size_t>(node.id)];
+        }
+        tree_.Chains().RecordSelection(node, splitBaseIndent, solution);
+
+        if (choice == FormatBreakChoice::TernaryCompactRows) {
+            LowerBreakNode(*node.operands.front(), solution, baseIndent);
+            for (size_t index = 0; index < node.operators.size(); ++index) {
+                if (FormatBreakTokenSyntaxKind(node.operators[index]) == SyntaxNodeKind::Colon) {
+                    NewLineWithIndent(splitBaseIndent + 1);
+                }
+                LowerCommentsBeforeChainOperator(node, index);
+                WriteBreakToken(node.operators[index]);
+                LowerBreakNode(*node.operands[index + 1], solution, splitBaseIndent + 1);
+            }
+            return;
+        }
 
         if (node.chainKind == FormatBreakChainKind::StreamBeforeOperator) {
             if (!node.chainStartsWithOperator) {
@@ -526,7 +546,7 @@ private:
 
         if (
             node.chainKind == FormatBreakChainKind::MemberBeforeOperator ||
-            node.chainKind == FormatBreakChainKind::TernaryBeforeOperator
+            node.chainKind == FormatBreakChainKind::Ternary
         ) {
             LowerBreakNode(*node.operands.front(), solution, baseIndent);
             if (choice == FormatBreakChoice::MemberCompactTail) {
@@ -540,46 +560,15 @@ private:
             }
             for (size_t index = 0; index < node.operators.size(); ++index) {
                 const auto step = FormatBreakMemberStep(node, index);
+                const int operatorIndent = FormatSelectedOperatorIndent(
+                    solution, FormatBreakTokenValue(node.operators[index]).sourceIndex, splitBaseIndent + step.indent
+                );
                 if (step.breakBefore) {
-                    NewLineWithIndent(splitBaseIndent + step.indent);
+                    NewLineWithIndent(operatorIndent);
                 }
                 LowerCommentsBeforeChainOperator(node, index);
                 WriteBreakToken(node.operators[index]);
-                LowerBreakNode(*node.operands[index + 1], solution, splitBaseIndent + step.indent);
-            }
-            return;
-        }
-
-        if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() > 2) {
-            for (size_t index = 0; index < node.operands.size(); ++index) {
-                LowerBreakNode(*node.operands[index], solution, index == 0 ? baseIndent : splitBaseIndent + 1);
-                if (index < node.operators.size()) {
-                    WriteBreakToken(node.operators[index]);
-                    if (
-                        FormatBreakTokenKind(node.operators[index]) == PrintTokenKind::Known &&
-                        FormatBreakTokenSyntaxKind(node.operators[index]) == SyntaxNodeKind::Colon
-                    ) {
-                        NewLineWithIndent(splitBaseIndent + 1);
-                    }
-                }
-            }
-            return;
-        }
-
-        if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() == 2) {
-            const int continuationIndent = node.flatSplitIndent ? splitBaseIndent : splitBaseIndent + 1;
-            const bool breakAfterQuestion =
-                choice == FormatBreakChoice::TernaryBreakAfterQuestion || choice == FormatBreakChoice::Split;
-            const bool breakAfterColon =
-                choice == FormatBreakChoice::TernaryBreakAfterColon || choice == FormatBreakChoice::Split;
-            for (size_t index = 0; index < node.operands.size(); ++index) {
-                LowerBreakNode(*node.operands[index], solution, index == 0 ? baseIndent : continuationIndent);
-                if (index < node.operators.size()) {
-                    WriteBreakToken(node.operators[index]);
-                    if ((index == 0 && breakAfterQuestion) || (index == 1 && breakAfterColon)) {
-                        NewLineWithIndent(continuationIndent);
-                    }
-                }
+                LowerBreakNode(*node.operands[index + 1], solution, operatorIndent);
             }
             return;
         }

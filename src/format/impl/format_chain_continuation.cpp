@@ -5,6 +5,7 @@
 #include <unordered_set>
 
 #include "format/impl/format_layout_tree.h"
+#include "format/impl/format_break_solution.h"
 #include "format/impl/format_break_model_inline_helpers.h"
 
 struct FormatChainContinuation::Impl {
@@ -23,6 +24,7 @@ struct FormatChainContinuation::Impl {
     std::unordered_map<const SyntaxNode*, Placement> placements_;
     std::unordered_map<const SyntaxNode*, const SyntaxNode*> requiredChainBreakGroups_;
     std::unordered_map<const SyntaxNode*, FormatBuilderStep> builderSteps_;
+    std::unordered_map<const SyntaxNode*, const SyntaxNode*> continuationOperators_;
     std::unordered_set<const SyntaxNode*> pendingCrossBlockChainGroups_;
 
     struct ParentLink {
@@ -71,13 +73,10 @@ struct FormatChainContinuation::Impl {
         if (
             node.chainKind == FormatBreakChainKind::MemberBeforeOperator ||
             node.chainKind == FormatBreakChainKind::StreamBeforeOperator ||
-            node.chainKind == FormatBreakChainKind::TernaryBeforeOperator ||
+            node.chainKind == FormatBreakChainKind::Ternary ||
             node.chainKind == FormatBreakChainKind::AssignmentTargets
         ) {
             return true;
-        }
-        if (node.chainKind == FormatBreakChainKind::Ternary) {
-            return node.operators.size() > 2;
         }
         return std::all_of(node.operators.begin(), node.operators.end(), [](const FormatBreakToken& token) {
             return FormatBreakTokenKind(token) == PrintTokenKind::Known &&
@@ -86,13 +85,14 @@ struct FormatChainContinuation::Impl {
     }
 
     void RequireChainBreaks(const FormatBreakNode& node, size_t operand, bool directive) {
+        const bool ternary = node.chainKind == FormatBreakChainKind::Ternary;
         const bool receiverMayExpand = node.chainKind == FormatBreakChainKind::MemberBeforeOperator ||
-            node.chainKind == FormatBreakChainKind::CallApplication;
-        const bool requiresSplit = directive ||
-            node.chainKind == FormatBreakChainKind::TernaryBeforeOperator ||
-            (operand + 1 < node.operands.size() && !(operand == 0 && receiverMayExpand));
+            node.chainKind == FormatBreakChainKind::CallApplication ||
+            ternary;
+        const bool requiresSplit =
+            (directive && !ternary) || (operand + 1 < node.operands.size() && !(operand == 0 && receiverMayExpand));
         if (
-            requiresSplit &&
+            (requiresSplit || (directive && ternary && operand == 0)) &&
             node.kind == FormatBreakNodeKind::Chain &&
             !node.operators.empty() &&
             (directive || HasUniformSplitForm(node))
@@ -100,11 +100,12 @@ struct FormatChainContinuation::Impl {
             const SyntaxNode* group = ChainGroup(node);
             pendingCrossBlockChainGroups_.insert(group);
             auto& placement = placements_[group];
+            // A selected ternary condition needs a continuation anchor even when its operators stay inline.
+            placement.uniform |= requiresSplit && HasUniformSplitForm(node);
             if (placement.owner == &node) {
                 return;
             }
             placement.owner = &node;
-            placement.uniform = HasUniformSplitForm(node);
             for (size_t index = 0; index < node.operators.size(); ++index) {
                 const auto& token = node.operators[index];
                 const PrintToken& printToken = FormatBreakTokenValue(token);
@@ -160,10 +161,14 @@ struct FormatChainContinuation::Impl {
                     !parent.node->operators.empty()
                 ) {
                     const SyntaxNode* group = ChainGroup(*parent.node);
+                    if (!placements_.contains(group)) {
+                        continue;
+                    }
                     requiredChainBreakGroups_.insert_or_assign(block.node, group);
                     if (!parent.node->builderSteps.empty() && *parent.operand > 0) {
-                        builderSteps_
-                            .insert_or_assign(block.node, FormatBreakMemberStep(*parent.node, *parent.operand - 1));
+                        continuationOperators_.insert_or_assign(
+                            block.node, FormatBreakTokenValue(parent.node->operators[*parent.operand - 1]).node
+                        );
                     }
                 }
             }
@@ -200,23 +205,25 @@ struct FormatChainContinuation::Impl {
             }
             requiredChainBreakGroups_.try_emplace(token.node, group);
             if (!parent.node->builderSteps.empty()) {
-                builderSteps_.try_emplace(token.node, FormatBreakMemberStep(*parent.node, *parent.operand - 1));
+                continuationOperators_
+                    .try_emplace(token.node, FormatBreakTokenValue(parent.node->operators[*parent.operand - 1]).node);
             }
             return;
         }
     }
 
     void RecordCrossBlockChainBaseIndents(int baseIndent, const SyntaxNode* selectedGroup = nullptr) {
-        for (const auto* group : pendingCrossBlockChainGroups_) {
-            if (selectedGroup == nullptr || group == selectedGroup) {
-                placements_.at(group).baseIndent = baseIndent;
+        if (selectedGroup != nullptr) {
+            if (const auto found = placements_.find(selectedGroup); found != placements_.end()) {
+                found->second.baseIndent = baseIndent;
             }
-        }
-        if (selectedGroup == nullptr) {
-            pendingCrossBlockChainGroups_.clear();
-        } else {
             pendingCrossBlockChainGroups_.erase(selectedGroup);
+            return;
         }
+        for (const auto* group : pendingCrossBlockChainGroups_) {
+            placements_.at(group).baseIndent = baseIndent;
+        }
+        pendingCrossBlockChainGroups_.clear();
     }
 
     static bool CanParticipateInUniformCrossBlockChain(const PrintToken& token) {
@@ -240,17 +247,7 @@ struct FormatChainContinuation::Impl {
         }
     }
 
-    bool MayHaveCrossBlockChain(const SyntaxNode* block, size_t afterBlock, size_t end) const {
-        // Operator-first ternaries split even when only their final operand expands.
-        for (const SyntaxNode* node = block == nullptr ? nullptr : block->parent; node != nullptr; node = node->parent)
-        {
-            if (node->kind == SyntaxNodeKind::ConditionalExpression) {
-                return true;
-            }
-            if (SyntaxNodeHasClass(*node, SyntaxNodeClass::SourceItemScope)) {
-                break;
-            }
-        }
+    bool MayHaveCrossBlockChain(size_t afterBlock, size_t end) const {
         // A non-final operand has a following operator outside the block. Operators inside the body belong to a
         // separate subtree; exact operand ownership below rejects unrelated operators later in the source item.
         return std::any_of(
@@ -309,7 +306,7 @@ struct FormatChainContinuation::Impl {
                 afterBlock = index + 1;
             }
         }
-        if (!directive && !MayHaveCrossBlockChain(block, afterBlock, end)) {
+        if (!directive && !MayHaveCrossBlockChain(afterBlock, end)) {
             return;
         }
         const FormatBreakModel& model = tree_.CompleteModel(ownerId);
@@ -339,13 +336,12 @@ struct FormatChainContinuation::Impl {
             return std::nullopt;
         }
         const auto& placement = placements_.at(group->second);
-        const auto builder = builderSteps_.find(token);
+        const auto alias = continuationOperators_.find(token);
+        const auto builder = builderSteps_.find(alias == continuationOperators_.end() ? token : alias->second);
         return FormatLayoutChainPlacement{
             .baseIndent = placement.baseIndent,
             .flatSplitIndent = placement.owner->flatSplitIndent,
-            .requiredBreak = placement.uniform &&
-                (builder == builderSteps_.end() || builder->second.breakBefore) &&
-                (placement.owner->chainKind != FormatBreakChainKind::Ternary || token->kind == SyntaxNodeKind::Colon),
+            .requiredBreak = placement.uniform && (builder == builderSteps_.end() || builder->second.breakBefore),
             .indentOffset =
                 builder != builderSteps_.end() ? builder->second.indent : (placement.owner->flatSplitIndent ? 0 : 1),
         };
@@ -360,7 +356,7 @@ struct FormatChainContinuation::Impl {
         }
         return *layout->baseIndent + layout->indentOffset;
     }
-    void RecordSelection(const FormatBreakNode& chain, int baseIndent) {
+    void RecordSelection(const FormatBreakNode& chain, int baseIndent, const FormatBreakSolution& solution) {
         if (!chain.operators.empty() && chain.operators.front().token == nullptr) {
             RecordCrossBlockChainBaseIndents(baseIndent, ChainGroup(chain));
         }
@@ -368,6 +364,36 @@ struct FormatChainContinuation::Impl {
             const auto group = requiredChainBreakGroups_.find(FormatBreakTokenValue(op).node);
             if (group != requiredChainBreakGroups_.end()) {
                 RecordCrossBlockChainBaseIndents(baseIndent, group->second);
+                const int indent = FormatSelectedOperatorIndent(solution, FormatBreakTokenValue(op).sourceIndex, -1);
+                if (indent >= 0) {
+                    builderSteps_.insert_or_assign(
+                        FormatBreakTokenValue(op).node,
+                        FormatBuilderStep{.indent = indent - baseIndent, .breakBefore = true}
+                    );
+                    const auto& owner = *placements_.at(group->second).owner;
+                    if (
+                        owner.chainKind == FormatBreakChainKind::Ternary &&
+                        FormatBreakTokenSyntaxKind(op) == SyntaxNodeKind::Question
+                    ) {
+                        const auto first =
+                            std::find_if(owner.operators.begin(), owner.operators.end(), [&op](const auto& candidate) {
+                                return FormatBreakTokenValue(candidate).node == FormatBreakTokenValue(op).node;
+                            });
+                        if (first != owner.operators.end()) {
+                            const size_t start = static_cast<size_t>(first - owner.operators.begin());
+                            for (size_t index = start + 1; index < owner.operators.size(); ++index) {
+                                // The matching colon and later nested pairs inherit the selected question's indent,
+                                // including operators emitted after a body or preprocessor boundary.
+                                builderSteps_.insert_or_assign(
+                                    FormatBreakTokenValue(owner.operators[index]).node, FormatBuilderStep{
+                                        .indent = indent - baseIndent + static_cast<int>(index / 2 - start / 2),
+                                        .breakBefore = true,
+                                    }
+                                );
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -389,8 +415,10 @@ std::optional<FormatLayoutChainPlacement> FormatChainContinuation::Lookup(const 
 std::optional<int> FormatChainContinuation::ContinuationIndent(const PrintToken& token) const {
     return impl_->ContinuationIndent(token);
 }
-void FormatChainContinuation::RecordSelection(const FormatBreakNode& chain, int baseIndent) {
-    impl_->RecordSelection(chain, baseIndent);
+void FormatChainContinuation::RecordSelection(
+    const FormatBreakNode& chain, int baseIndent, const FormatBreakSolution& solution
+) {
+    impl_->RecordSelection(chain, baseIndent, solution);
 }
 void FormatChainContinuation::FinishBoundary(int fallbackBaseIndent) {
     impl_->RecordCrossBlockChainBaseIndents(fallbackBaseIndent);

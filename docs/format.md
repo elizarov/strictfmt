@@ -98,7 +98,7 @@ constexpr int kExpression = 1
 
 Optional breaks within a [formatted segment](glossary.md#formatted-segment) occur:
 
-- After assignment or binary operators, and around ternary operators according to [ternary style](#ternaries).
+- After assignment or binary operators, and before ternary operators.
 - After `->` introducing a trailing return type, with the type indented one continuation level.
 - After non-leading `::` in names. Qualification is left-associated.
 - After delimiter-group openers and before their matching closers.
@@ -410,29 +410,52 @@ DEFINE_FIELDS(
 
 ### Ternaries
 
-With `TernaryStyle: Default` (the default), nested ternaries within one chain stay compact or break after every `:`, with flat indentation. A single ternary may break after `?`, `:`, or both.
-
-<!-- .cpp-format
-ColumnLimit: 45
--->
-```cpp
-auto key = firstCondition ? firstKey :
-    secondCondition ? secondKey :
-    fallbackKey;
-```
-
-### Operator-first ternaries (configurable)
-
-[`TernaryStyle: OperatorsFirst`](config.md#cpp-format) keeps a whole ternary chain on one line when it fits; otherwise, break before every `?` and `:` and indent one level. Nested ternaries in the same chain share this indentation. Conditions and branches can wrap independently within the split layout.
+Keep `condition ? value : fallback` together when it fits; otherwise, break before `?` and `:` and indent one level from the end of the condition. The first condition and final fallback can wrap without forcing breaks before the operators.
 
 <!-- .cpp-format
 ColumnLimit: 40
-TernaryStyle: OperatorsFirst
 -->
 ```cpp
 auto value = firstCondition
     ? firstValue
     : secondValue;
+```
+
+<!-- .cpp-format
+ColumnLimit: 40
+-->
+```cpp
+auto value = Check(
+    firstLongArgument,
+    secondLongArgument
+) ? 1 : Build(
+    firstLongArgument,
+    secondLongArgument
+);
+```
+
+Consecutive ternaries in false branches form a chain. When the compact form does not fit, align its colons and keep each `: condition ? value` row together if they all fit.
+
+<!-- .cpp-format
+ColumnLimit: 40
+-->
+```cpp
+auto value = first ? one
+    : second ? two
+    : fallback;
+```
+
+Otherwise, nest the false branches: indent each `?` and its matching `:` one level beyond its condition's final line. Ternaries in true branches retain their own nesting.
+
+<!-- .cpp-format
+ColumnLimit: 40
+-->
+```cpp
+auto value = firstCondition
+    ? firstVeryLongValue
+    : secondCondition
+        ? secondVeryLongValue
+        : fallback;
 ```
 
 ### Parenthesized operator pieces

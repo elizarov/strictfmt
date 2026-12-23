@@ -199,8 +199,9 @@ const SyntaxNode* StatementThroughAttributes(const SyntaxNode& node) {
         return &node;
     }
     const std::optional<size_t> statementIndex = PreviousNonTriviaChildIndex(node.children, node.children.size());
-    return statementIndex && node.children[*statementIndex] != nullptr ?
-        StatementThroughAttributes(*node.children[*statementIndex]) : nullptr;
+    return statementIndex && node.children[*statementIndex] != nullptr
+        ? StatementThroughAttributes(*node.children[*statementIndex])
+        : nullptr;
 }
 
 bool IsBracedControlBody(const SyntaxNode& node) {
@@ -1022,8 +1023,9 @@ void ClassifyDeclarationGroup(SyntaxNode& node) {
         return;
     }
     if (IsTypeSpecifier(node)) {
-        const SyntaxNodeClass group = TypeSpecifierHasDefinitionBody(node) ? SyntaxNodeClass::DeclarationGroupType :
-            SyntaxNodeClass::DeclarationGroupBodylessType;
+        const SyntaxNodeClass group = TypeSpecifierHasDefinitionBody(node)
+            ? SyntaxNodeClass::DeclarationGroupType
+            : SyntaxNodeClass::DeclarationGroupBodylessType;
         node.classes |= static_cast<std::uint64_t>(group);
         return;
     }

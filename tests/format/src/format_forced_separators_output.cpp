@@ -312,7 +312,8 @@ auto value = first
 
 namespace colon {
 
-auto value = first ? second
+auto value = first
+    ? second
 #define MARKER 1
     : third;
 
@@ -504,10 +505,12 @@ auto value = first
 
 namespace long_colon {
 
-auto value = first ? second
+auto value = first
+    ? second
 #define MARKER 1
-    : ThirdVeryLongValue ? FourthVeryLongValue :
-    FifthVeryLongValue;
+    : ThirdVeryLongValue
+        ? FourthVeryLongValue
+        : FifthVeryLongValue;
 
 }
 
@@ -515,7 +518,8 @@ namespace long_question {
 
 auto value = first
 #define MARKER 1
-    ? FirstVeryLongValue : SecondVeryLongValue;
+    ? FirstVeryLongValue
+    : SecondVeryLongValue;
 
 }
 
@@ -542,10 +546,12 @@ auto value = first
 
 namespace nested_ternary {
 
-auto value = first ? second
+auto value = first
+    ? second
 #define MARKER 1
-    : third ? fourth :
-    fifth;
+    : third
+        ? fourth
+        : fifth;
 
 }
 

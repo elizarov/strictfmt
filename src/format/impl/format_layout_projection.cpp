@@ -46,8 +46,9 @@ private:
     mutable std::vector<std::uint8_t> intersections_;
 
     bool RequiresChainBreak(const FormatBreakToken& token) const {
-        const auto layout = context_.chainPlacements == nullptr ? std::nullopt :
-            context_.chainPlacements->Lookup(FormatBreakTokenValue(token).node);
+        const auto layout = context_.chainPlacements == nullptr
+            ? std::nullopt
+            : context_.chainPlacements->Lookup(FormatBreakTokenValue(token).node);
         return layout && layout->requiredBreak;
     }
 
@@ -82,11 +83,7 @@ private:
             if (std::any_of(node.operators.begin(), node.operators.end(), [this](const FormatBreakToken& token) {
                 return RequiresChainBreak(token);
             })) {
-                if (node.chainKind == FormatBreakChainKind::Ternary) {
-                    node.ternaryRequiresColonBreaks = true;
-                } else {
-                    node.forceSplit = true;
-                }
+                node.forceSplit = true;
             }
             if (context_.chainPlacements != nullptr) {
                 for (const FormatBreakToken& token : node.operators) {
@@ -99,6 +96,20 @@ private:
                     }
                 }
             }
+            if (node.chainKind == FormatBreakChainKind::Ternary && context_.chainPlacements != nullptr) {
+                std::vector<FormatBuilderStep> steps;
+                for (size_t index = 0; index < node.operators.size(); ++index) {
+                    auto step = FormatBreakMemberStep(node, index);
+                    if (
+                        const auto layout =
+                            context_.chainPlacements->Lookup(FormatBreakTokenValue(node.operators[index]).node)
+                    ) {
+                        step.indent = layout->indentOffset;
+                    }
+                    steps.push_back(step);
+                }
+                node.builderSteps = model_.builderSteps.Append(steps);
+            }
             for (size_t index = 0; index < node.operators.size(); ++index) {
                 FormatBreakToken& op = node.operators[index];
                 if (
@@ -108,28 +119,44 @@ private:
                 ) {
                     continue;
                 }
-                const int offset = node.chainKind == FormatBreakChainKind::MemberBeforeOperator ?
-                    FormatBreakMemberStep(node, index).indent : (node.flatSplitIndent ? 0 : 1);
+                const auto placement = context_.chainPlacements == nullptr
+                    ? std::nullopt
+                    : context_.chainPlacements->Lookup(FormatBreakTokenValue(op).node);
+                const int offset = placement
+                    ? placement->indentOffset
+                    : (
+                        node.chainKind == FormatBreakChainKind::MemberBeforeOperator ||
+                        node.chainKind == FormatBreakChainKind::Ternary
+                    )
+                        ? FormatBreakMemberStep(node, index).indent
+                        : (node.flatSplitIndent ? 0 : 1);
                 node.requiredChainBreakBaseIndent = context_.leadingSeparator->indent - offset;
                 if (
                     node.chainKind == FormatBreakChainKind::AfterOperator ||
-                    node.chainKind == FormatBreakChainKind::AssignmentTargets ||
-                    node.chainKind == FormatBreakChainKind::Ternary
+                    node.chainKind == FormatBreakChainKind::AssignmentTargets
                 ) {
                     node.operands[index + 1] = Sequence(
                         std::array{TokenNode(op, node.rawDepth + 1), node.operands[index + 1]}, node.rawDepth + 1
                     );
                     op.contextOnly = true;
                 }
-                if (node.chainKind == FormatBreakChainKind::Ternary && node.operators.size() == 2) {
-                    if (FormatBreakTokenSyntaxKind(op) == SyntaxNodeKind::Question) {
-                        node.ternaryRequiresQuestionBreak = true;
-                    } else {
-                        node.ternaryRequiresColonBreaks = true;
-                    }
-                } else {
-                    node.forceSplit = true;
-                }
+                node.forceSplit = true;
+            }
+            if (
+                node.chainKind == FormatBreakChainKind::Ternary &&
+                !node.operands.empty() &&
+                FormatBreakHasCode(*node.operands.front()) &&
+                std::any_of(node.operators.begin(), node.operators.end(), [&node](const FormatBreakToken& token) {
+                    const SyntaxNode* op = FormatBreakTokenValue(token).node;
+                    return !token.contextOnly &&
+                        op != nullptr &&
+                        op->kind == SyntaxNodeKind::Question &&
+                        op->parent == node.syntaxOwner;
+                })
+            ) {
+                // The first question mark resolves the condition's final indentation;
+                // a placement from an earlier condition fragment is only provisional.
+                node.requiredChainBreakBaseIndent.reset();
             }
         }
         for (FormatBreakNode* child : node.children) {
@@ -172,8 +199,9 @@ private:
         const auto* found = selected_.Find(token.token->node);
         return found == nullptr ? FormatBreakToken{} : FormatBreakToken{
             found->token,
-            token.spaceBefore != token.token->spaceBefore || !found->token->spaceBeforeKnown ? token.spaceBefore :
-                found->token->spaceBefore,
+            token.spaceBefore != token.token->spaceBefore || !found->token->spaceBeforeKnown
+                ? token.spaceBefore
+                : found->token->spaceBefore,
             token.contextOnly,
         };
     }
@@ -482,24 +510,25 @@ private:
         return true;
     }
 
-    static bool HasCode(const FormatBreakNode& node) {
-        if (node.kind == FormatBreakNodeKind::Token) {
-            return !node.token.contextOnly &&
-                node.token.token != nullptr &&
-                !IsCommentToken(node.token.token->kind) &&
-                node.token.token->kind != PrintTokenKind::BlankLine;
-        }
-        for (const auto* child : node.children) {
-            if (HasCode(*child)) {
-                return true;
+    bool TernaryMiddleComplete(const FormatBreakNode& node) const {
+        for (const auto& op : node.operators) {
+            if (op.token != nullptr && !selected_.Contains(op.token->node)) {
+                return false;
             }
         }
-        for (const auto* operand : node.operands) {
-            if (HasCode(*operand)) {
-                return true;
+        for (size_t index = 1; index + 1 < node.operands.size(); ++index) {
+            if (!Complete(*node.operands[index])) {
+                return false;
             }
         }
-        return !node.items.empty();
+        for (const auto& comments : node.commentsBeforeOperators) {
+            for (const auto& comment : comments) {
+                if (comment.token != nullptr && !selected_.Contains(comment.token->node)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     void ExtractLeadingTrivia(
@@ -568,10 +597,10 @@ private:
             operators.pop_back();
         }
         while (
-            source.chainKind != FormatBreakChainKind::TernaryBeforeOperator &&
+            source.chainKind != FormatBreakChainKind::Ternary &&
             !operators.empty() &&
             operands.size() > 1 &&
-            !HasCode(*operands.back())
+            !FormatBreakHasCode(*operands.back())
         ) {
             const auto op = operators.back();
             auto* tail = operands.back();
@@ -647,7 +676,7 @@ private:
             node->forceSplit |= child->forceSplit;
         }
         if (source.chainKind == FormatBreakChainKind::StreamBeforeOperator) {
-            node->chainStartsWithOperator = !HasCode(*operands.front());
+            node->chainStartsWithOperator = !FormatBreakHasCode(*operands.front());
             if (node->chainStartsWithOperator) {
                 // A mandatory boundary may consume the receiver. Its remaining trivia precedes the first operator.
                 std::vector<FormatBreakNode*> comments;
@@ -673,7 +702,10 @@ private:
             }
             node->forceSplit |= context_.forceSplitStreamChain && !node->chainStartsWithOperator && &source == root_;
         }
-        if (source.chainCompactRequiresFitOnOneLine && !Complete(source)) {
+        if (
+            (source.chainCompactRequiresFitOnOneLine && !Complete(source)) ||
+            (source.chainKind == FormatBreakChainKind::Ternary && !TernaryMiddleComplete(source))
+        ) {
             node->forceSplit = true;
         }
         node->operands = Store(operands);

@@ -116,8 +116,9 @@ std::vector<LintDiagnostic> LintSyntaxTree(TSNode root, std::string_view source,
         const auto name = NodeText(declaration.name, source);
         const NamingRule* failureRule = nullptr;
         DeclarationFacts failureDeclaration = declaration.facts;
-        const unsigned accessMask = declaration.possibleAccess == 0 ?
-            1u << static_cast<unsigned>(declaration.facts.access) : declaration.possibleAccess;
+        const unsigned accessMask = declaration.possibleAccess == 0
+            ? 1u << static_cast<unsigned>(declaration.facts.access)
+            : declaration.possibleAccess;
         for (const auto& facts : {declaration.facts, declaration.alternative.value_or(declaration.facts)}) {
             for (unsigned access = 0; access < 3; ++access) {
                 if ((accessMask & (1u << access)) == 0) {

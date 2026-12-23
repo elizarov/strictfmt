@@ -84,10 +84,7 @@ struct FormatCompactLayout::Impl {
         // width calculation as recursively appending the compact form, with line-start text as its only input.
         cached.computed = true;
         cached.requiresFit = node.compactRequiresFit || node.bodyHeaderSingleStatementBody;
-        cached.valid = !node.forceSplit &&
-            !node.prefixListRequiresBreak &&
-            !node.ternaryRequiresQuestionBreak &&
-            !node.ternaryRequiresColonBreaks;
+        cached.valid = !node.forceSplit && !node.prefixListRequiresBreak;
         if (!cached.valid) {
             return cached;
         }

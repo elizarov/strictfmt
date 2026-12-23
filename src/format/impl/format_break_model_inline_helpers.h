@@ -19,6 +19,26 @@ inline SyntaxNodeKind FormatBreakTokenSyntaxKind(const FormatBreakToken& token) 
     return token.token == nullptr ? SyntaxNodeKind::Unknown : token.token->syntaxKind;
 }
 
+inline bool FormatBreakHasCode(const FormatBreakNode& node) {
+    if (node.kind == FormatBreakNodeKind::Token) {
+        return !node.token.contextOnly &&
+            node.token.token != nullptr &&
+            !IsCommentToken(node.token.token->kind) &&
+            node.token.token->kind != PrintTokenKind::BlankLine;
+    }
+    for (const auto* child : node.children) {
+        if (FormatBreakHasCode(*child)) {
+            return true;
+        }
+    }
+    for (const auto* operand : node.operands) {
+        if (FormatBreakHasCode(*operand)) {
+            return true;
+        }
+    }
+    return !node.items.empty();
+}
+
 inline bool FormatBreakHasTrailingComment(const FormatBreakNode& node, size_t index) {
     return index < node.items.size() && IsCommentToken(FormatBreakTokenKind(node.items[index].trailingComment));
 }

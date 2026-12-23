@@ -10,6 +10,7 @@ struct PrintToken;
 class FormatLayoutTree;
 struct FormatLayoutRegionContext;
 struct FormatBreakNode;
+struct FormatBreakSolution;
 
 // The layout tree owns one placement per complete chain. Operators reference
 // that owner instead of copying its indentation policy. Boundary analysis reads
@@ -25,7 +26,7 @@ public:
     void Constrain(FormatLayoutRegionContext& context) const;
     std::optional<FormatLayoutChainPlacement> Lookup(const SyntaxNode* token) const;
     std::optional<int> ContinuationIndent(const PrintToken& token) const;
-    void RecordSelection(const FormatBreakNode& chain, int baseIndent);
+    void RecordSelection(const FormatBreakNode& chain, int baseIndent, const FormatBreakSolution& solution);
     void FinishBoundary(int fallbackBaseIndent);
 
 private:

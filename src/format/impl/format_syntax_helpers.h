@@ -29,8 +29,9 @@ inline const SyntaxNode* MacroExpansionList(const SyntaxNode& node) {
     }
     const SyntaxNode* parent = ParentOutsideConditionalPreprocessor(node);
     return parent != nullptr &&
-        (parent->kind == SyntaxNodeKind::InitializerList || parent->kind == SyntaxNodeKind::EnumeratorList) ? parent :
-        nullptr;
+        (parent->kind == SyntaxNodeKind::InitializerList || parent->kind == SyntaxNodeKind::EnumeratorList)
+            ? parent
+            : nullptr;
 }
 
 // Direct-child lexical queries shared by structural printing and continuation

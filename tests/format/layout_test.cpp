@@ -970,7 +970,7 @@ void TestListContinuation() {
 
 void TestChoiceHistory() {
     FormatChoiceHistory history;
-    const auto first = history.AddChoice(nullptr, 1, FormatBreakChoice::Split, 2);
+    const auto first = history.AddChoice(nullptr, 1, FormatBreakChoice::Split, 2, 4);
     const auto latest = history.AddChoice(first, 1, FormatBreakChoice::Compact, 9);
     Check(history.Concat(nullptr, latest) == latest && history.Concat(latest, nullptr) == latest,
         "empty history is a concatenation identity");
@@ -978,11 +978,19 @@ void TestChoiceHistory() {
     auto records = history.AddAttachedOperator(latest, 9);
     records = history.AddAttachedOperator(records, 4);
     records = history.AddAttachedOperator(records, 9);
+    records = history.AddOperatorIndent(records, 12, 3);
+    records = history.AddOperatorIndent(records, 7, 5);
+    records = history.AddOperatorIndent(records, 12, 9);
     const auto solution = FormatChoiceHistory::Materialize(records, 4);
-    Check(solution.choices[1] == FormatBreakChoice::Split && solution.indentLevels[1] == 2,
-        "materialization retains the first choice and render base");
+    Check(solution.choices[1] == FormatBreakChoice::Split && solution.indentLevels[1] == 2 &&
+        solution.chainBaseIndents[1] == 4,
+        "materialization retains the first choice, render base, and chain continuation base");
+    Check(FormatSelectedOperatorIndent(solution, 7, 0) == 5 &&
+        FormatSelectedOperatorIndent(solution, 12, 0) == 3 && FormatSelectedOperatorIndent(solution, 99, 2) == 2,
+        "operator indentation retains the first record and falls back for unselected operators");
     Check(solution.attachedChainOperators == std::vector<std::uint32_t>({4, 9}), "attached operator indexes are sorted and unique");
-    Check(solution.choices[3] == FormatBreakChoice::Compact && solution.indentLevels[3] == -1,
+    Check(solution.choices[3] == FormatBreakChoice::Compact && solution.indentLevels[3] == -1 &&
+        solution.chainBaseIndents[3] == -1,
         "unassigned nodes retain materialization defaults");
     auto branch = history.AddChoice(first, 2, FormatBreakChoice::Split, 5);
     const auto branchSolution = FormatChoiceHistory::Materialize(branch, 4);
@@ -1007,6 +1015,7 @@ void TestChoiceHistory() {
         "lookup visits shared subtrees once, including a missing id inside their range");
     const auto shared = FormatChoiceHistory::Materialize(right, 4);
     Check(shared.choices[1] == FormatBreakChoice::Split && shared.indentLevels[1] == 2 &&
+        shared.chainBaseIndents[1] == 4 &&
         shared.choices[3] == FormatBreakChoice::SplitPacked && shared.indentLevels[3] == 4 &&
         shared.attachedChainOperators == std::vector<std::uint32_t>({9}),
         "materialization visits a shared DAG without unfolding exponentially many paths");

@@ -249,9 +249,9 @@ public:
             if (!ts_node_is_null(NodeField(node, "body"))) {
                 Emit(
                     name,
-                    type == "class_specifier" ? DeclarationKind::Class :
-                        type == "struct_specifier" ? DeclarationKind::Struct :
-                        DeclarationKind::Union,
+                    type == "class_specifier" ? DeclarationKind::Class
+                        : type == "struct_specifier" ? DeclarationKind::Struct
+                        : DeclarationKind::Union,
                     context
                 );
             }
@@ -294,8 +294,9 @@ public:
             }
             Emit(
                 name,
-                context.templateTemplate ? DeclarationKind::TemplateTemplateParameter :
-                    DeclarationKind::TypeTemplateParameter,
+                context.templateTemplate
+                    ? DeclarationKind::TemplateTemplateParameter
+                    : DeclarationKind::TypeTemplateParameter,
                 context
             );
         } else if (type == "template_template_parameter_declaration") {
@@ -489,10 +490,10 @@ private:
                     );
                 } else if (isParameter) {
                     declaration.facts.scope = DeclarationScope::Local;
-                    declaration.facts.kind = context.catchParameters ? DeclarationKind::Variable :
-                        context.templateParameters ? DeclarationKind::ValueTemplateParameter :
-                        type == "variadic_parameter_declaration" ? DeclarationKind::ParameterPack :
-                        DeclarationKind::Parameter;
+                    declaration.facts.kind = context.catchParameters ? DeclarationKind::Variable
+                        : context.templateParameters ? DeclarationKind::ValueTemplateParameter
+                        : type == "variadic_parameter_declaration" ? DeclarationKind::ParameterPack
+                        : DeclarationKind::Parameter;
                 } else if (declarator.callable || (
                     !declarator.indirect &&
                     NodeType(child) != "init_declarator" &&
@@ -502,8 +503,9 @@ private:
                         return;
                     }
                     const DeclarationFacts objectFacts = declaration.facts;
-                    declaration.facts.kind = context.scope == DeclarationScope::Member && !isFriend ?
-                        DeclarationKind::Method : DeclarationKind::Function;
+                    declaration.facts.kind = context.scope == DeclarationScope::Member && !isFriend
+                        ? DeclarationKind::Method
+                        : DeclarationKind::Function;
                     declaration.facts.isConst = declarator.isConst;
                     if (isFriend) {
                         declaration.facts.scope = DeclarationScope::Global;

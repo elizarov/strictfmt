@@ -1376,11 +1376,11 @@ auto RequiresCallContinuation = requires {
 }(value);
 
 template <typename T>
-bool RequiresNestedContinuation = outer ? requires {
-    typename T::value_type;
-} ? Enabled<T> :
-    false :
-    fallback;
+bool RequiresNestedContinuation = outer
+    ? requires {
+        typename T::value_type;
+    } ? Enabled<T> : false
+    : fallback;
 
 template <typename T>
 bool RequiresParenthesizedContinuation = (requires {
@@ -2139,9 +2139,9 @@ bool StructuralLogicalBreak() {
 
 void StructuralAssignmentBreak() {
     if (condition) {
-        chain->chainKind =
-            (operatorKind == SyntaxNodeKind::LessLess || operatorKind == SyntaxNodeKind::GreaterGreater) ?
-                FormatBreakChainKind::StreamBeforeOperator : FormatBreakChainKind::AfterOperator;
+        chain->chainKind = (operatorKind == SyntaxNodeKind::LessLess || operatorKind == SyntaxNodeKind::GreaterGreater)
+            ? FormatBreakChainKind::StreamBeforeOperator
+            : FormatBreakChainKind::AfterOperator;
     }
 }
 
@@ -2193,27 +2193,31 @@ void CrossBlockStreamChain(auto& stream, auto tail) {
 }
 
 auto CrossBlockNestedTernaryChain(bool firstCondition, bool secondCondition, auto second, auto last) {
-    return firstCondition ? Invoke([&] {
-        switch (second) {
-            case 1:
-                return 1;
-            default:
-                return 0;
-        }
-    }) :
-        secondCondition ? second :
-        last;
+    return firstCondition
+        ? Invoke([&] {
+            switch (second) {
+                case 1:
+                    return 1;
+                default:
+                    return 0;
+            }
+        })
+        : secondCondition
+            ? second
+            : last;
 }
 
 auto CrossBlockSingleTernary(bool condition, auto last) {
-    return condition ? Invoke([&] {
-        switch (last) {
-            case 1:
-                return 1;
-            default:
-                return 0;
-        }
-    }) : last;
+    return condition
+        ? Invoke([&] {
+            switch (last) {
+                case 1:
+                    return 1;
+                default:
+                    return 0;
+            }
+        })
+        : last;
 }
 
 auto CrossBlockCommaChain(auto first, auto last) {
@@ -2462,11 +2466,11 @@ void BuildTitlebarTooltipControls() {
 }
 
 const char* SelectRevertLabel(bool isFontsSection, bool isThemeSection, bool isLayoutSection, bool isMetricsSection) {
-    return isFontsSection ? "Revert Font Changes" :
-        isThemeSection ? "Revert Theme" :
-        isLayoutSection ? "Revert Layout" :
-        isMetricsSection ? "Revert Metrics" :
-        "Revert Field";
+    return isFontsSection ? "Revert Font Changes"
+        : isThemeSection ? "Revert Theme"
+        : isLayoutSection ? "Revert Layout"
+        : isMetricsSection ? "Revert Metrics"
+        : "Revert Field";
 }
 
 std::string SelectCurrentSensorName(const BoardConfig& board, const std::string& logicalName) {
@@ -2477,22 +2481,24 @@ std::string SelectCurrentSensorName(const BoardConfig& board, const std::string&
 }
 
 const char* LayoutGuideAxisSizingKey(const LayoutGuide* guide) {
-    return guide->axis == LayoutGuideAxis::Horizontal ? "overview_horizontal_sizing_guide" :
-        "overview_vertical_sizing_guide";
+    return guide->axis == LayoutGuideAxis::Horizontal
+        ? "overview_horizontal_sizing_guide"
+        : "overview_vertical_sizing_guide";
 }
 
 std::optional<double> LayoutEditAnchorValue(const LayoutEditAnchor* anchor) {
-    return LayoutEditAnchorParameter(anchor->key).has_value() ?
-        std::optional<double>(static_cast<double>(anchor->value)) : std::nullopt;
+    return LayoutEditAnchorParameter(anchor->key).has_value()
+        ? std::optional<double>(static_cast<double>(anchor->value))
+        : std::nullopt;
 }
 
 size_t SelectConfigSectionStart(const std::string& sectionName) {
-    size_t sectionStart = sectionName == "[gpu]" ? ensureSectionAfter(sectionName, "[display]") :
-        sectionName == "[network]" ? ensureSectionAfter(sectionName, "[gpu]") :
-        sectionName == "[storage]" ? ensureSectionAfter(sectionName, "[network]") :
-        sectionName == "[board]" ? ensureSectionAfter(sectionName, "[storage]") :
-        sectionName == "[metrics]" ? ensureSectionAfter(sectionName, "[board]") :
-        ensureSection(sectionName);
+    size_t sectionStart = sectionName == "[gpu]" ? ensureSectionAfter(sectionName, "[display]")
+        : sectionName == "[network]" ? ensureSectionAfter(sectionName, "[gpu]")
+        : sectionName == "[storage]" ? ensureSectionAfter(sectionName, "[network]")
+        : sectionName == "[board]" ? ensureSectionAfter(sectionName, "[storage]")
+        : sectionName == "[metrics]" ? ensureSectionAfter(sectionName, "[board]")
+        : ensureSection(sectionName);
     return sectionStart;
 }
 
@@ -2599,16 +2605,18 @@ void GoogletestMemberCallChains() {
 }
 
 bool TernaryBranchCommentIndent(bool a, bool b, bool c) {
-    bool value = a ?
+    bool value = a
+        ?
         // true case
-        b : c;
+        b
+        : c;
     return value;
 }
 
 bool TernaryFalseBranchCommentIndent(bool a, bool b, bool c) {
     bool value = a ? b :
-        // false case
-        c;
+    // false case
+    c;
     return value;
 }
 
@@ -2629,32 +2637,33 @@ void UniversalBreakSelectionCases() {
         SecondValue(thirdArgumentWithLongName, fourthArgumentWithLongName),
         finalArgumentWithLongName
     );
-    const int singleTernaryValue = conditionWithLongName ?
-        BuildValue(firstArgumentWithLongName, secondArgumentWithLongName, thirdArgumentWithLongName) :
-        fallbackValueWithLongName;
-    const int ternaryChainValue = firstConditionWithLongName ? firstValueWithLongName :
-        secondConditionWithLongName ? BuildValue(
-            firstArgumentWithLongName, secondArgumentWithLongName, thirdArgumentWithLongName
-        ) :
-        fallbackValueWithLongName;
+    const int singleTernaryValue = conditionWithLongName
+        ? BuildValue(firstArgumentWithLongName, secondArgumentWithLongName, thirdArgumentWithLongName)
+        : fallbackValueWithLongName;
+    const int ternaryChainValue = firstConditionWithLongName
+        ? firstValueWithLongName
+        : secondConditionWithLongName
+            ? BuildValue(firstArgumentWithLongName, secondArgumentWithLongName, thirdArgumentWithLongName)
+            : fallbackValueWithLongName;
     const int tailTernaryChainValue = firstConditionWithLongName ? firstValueWithLongName : BuildValue(
         firstArgumentWithLongName, secondArgumentWithLongName, thirdArgumentWithLongName, fourthArgumentWithLongName
     );
-    const int ternaryTrueBranchChainValue =
-        firstConditionWithLongName ? secondConditionWithLongName ? firstValueWithLongName :
-            secondValueWithLongName :
-            fallbackValueWithLongName;
+    const int ternaryTrueBranchChainValue = firstConditionWithLongName
+        ? secondConditionWithLongName ? firstValueWithLongName : secondValueWithLongName
+        : fallbackValueWithLongName;
     UseTemplate<
         FirstTemplateArgumentWithLongName, SecondTemplateArgumentWithLongName, ThirdTemplateArgumentWithLongName
     >();
-    AppConfig config = extraTemplate.empty() ? LoadConfig(GetRuntimeConfigPath(), !options.defaultConfig, context) :
-        LoadConfigWithExtraTemplate(GetRuntimeConfigPath(), !options.defaultConfig, context, extraTemplate);
+    AppConfig config = extraTemplate.empty()
+        ? LoadConfig(GetRuntimeConfigPath(), !options.defaultConfig, context)
+        : LoadConfigWithExtraTemplate(GetRuntimeConfigPath(), !options.defaultConfig, context, extraTemplate);
 }
 
 const char* PickParenthesizedTernary(const State& state) {
     return (!state.first_value.has_value() ? "First value" : (!state.second_value.has_value() ? "Second value" : (
-        !state.third_value.has_value() ? "Third value" :
-            (!state.fourth_value.has_value() ? "Fourth value" : throw Error())
+        !state.third_value.has_value()
+            ? "Third value"
+            : (!state.fourth_value.has_value() ? "Fourth value" : throw Error())
     )));
 }
 
@@ -2799,19 +2808,23 @@ size_t CountLeftCards(
     const std::vector<CardPlacement>& cardPlacements,
     size_t cardIndex
 ) {
-    const size_t leftCount = cardPlanned.size() == 1 ? (
-        plannedCalloutDetails[cardPlanned.front()].target.Center().x < cardPlacements[cardIndex].sourceRect.Center().x ?
-            1 : 0
-    ) : cardPlanned.size() / 2;
+    const size_t leftCount = cardPlanned.size() == 1
+        ? (
+            plannedCalloutDetails[cardPlanned.front()].target.Center().x <
+                cardPlacements[cardIndex].sourceRect.Center().x ? 1 : 0
+        )
+        : cardPlanned.size() / 2;
     return leftCount;
 }
 
 RenderRect BuildGuideSheetTargetRect(
     const PlannedCallout& planned, const std::vector<CardPlacement>& cardPlacements, double dx, double dy
 ) {
-    const RenderRect targetRect = cardPlacements[planned.cardIndex].overview ? TransformRect(
-        planned.target, cardPlacements[planned.cardIndex].sourceRect, cardPlacements[planned.cardIndex].destRect
-    ) : OffsetRenderRect(planned.target, dx, dy);
+    const RenderRect targetRect = cardPlacements[planned.cardIndex].overview
+        ? TransformRect(
+            planned.target, cardPlacements[planned.cardIndex].sourceRect, cardPlacements[planned.cardIndex].destRect
+        )
+        : OffsetRenderRect(planned.target, dx, dy);
     return targetRect;
 }
 
@@ -3036,8 +3049,9 @@ void TraceCaptureChanged(HWND hwnd, LPARAM lParam, bool handled) {
         TracePrefix::LayoutEditUi,
         "wm_capturechanged",
         "new_owner=\"%s\" handled=\"%s\"",
-        reinterpret_cast<HWND>(lParam) == nullptr ? "none" :
-            (reinterpret_cast<HWND>(lParam) == hwnd ? "dashboard" : "other"),
+        reinterpret_cast<HWND>(lParam) == nullptr
+            ? "none"
+            : (reinterpret_cast<HWND>(lParam) == hwnd ? "dashboard" : "other"),
         firstValueWithLongName +
             secondValueWithLongName +
             thirdValueWithLongName +
@@ -4158,11 +4172,11 @@ void ExpansionCostStreamChain() {
 }
 
 auto ExpansionCostTernaryChain() {
-    return firstCond ? firstVal :
-        secondCond ? secondVal :
-        thirdCond ? thirdVal :
-        fourthCond ? fourthVal :
-        BuildFinalValue(firstArgument, secondArgument);
+    return firstCond ? firstVal
+        : secondCond ? secondVal
+        : thirdCond ? thirdVal
+        : fourthCond ? fourthVal
+        : BuildFinalValue(firstArgument, secondArgument);
 }
 
 auto ExpansionCostStringChain() {
@@ -6289,8 +6303,9 @@ Optional<Position> fallback{Position(0, 0)};
 
 Optional<Position> Choose(bool contractor_has_position, int latitude_with_a_long_name, int longitude_with_a_long_name) {
     const auto application_position_opt{
-        contractor_has_position ? Optional<Position>{Position(latitude_with_a_long_name, longitude_with_a_long_name)} :
-            fallback
+        contractor_has_position
+            ? Optional<Position>{Position(latitude_with_a_long_name, longitude_with_a_long_name)}
+            : fallback
     };
     return application_position_opt;
 }
@@ -6299,14 +6314,13 @@ int Alternatives(bool condition, int first, int second) {
     value += condition ? first : second;
     value += condition ? first : second;
     value += condition ? first : second;
-    value += condition ?
-        first  // keep branch comment
+    value += condition
+        ? first  // keep branch comment
         : second;
-    value += condition ? first :
-        // keep alternative comment
+    value += condition ? first :  // keep alternative comment
         second;
-    value += condition ?
-        first
+    value += condition
+        ? first
         /* keep standalone comment */
         : second;
     return value;
@@ -8747,71 +8761,133 @@ using deepTypes = Name<Name<
 >>;
 
 auto deepConditional = (
-    test ? (
-        test ? (
-            test ? (
-                test ? (
-                    test ? (
-                        test ? (
-                            test ? (
-                                test ? (
-                                    test ? (
-                                        test ? (
-                                            test ? (
-                                                test ? (
-                                                    test ? (
-                                                        test ? (
-                                                            test ? (
-                                                                test ? (
-                                                                    test ? (
-                                                                        test ? (
-                                                                            test ? (
-                                                                                test ? (
-                                                                                    test ? (
-                                                                                        test ? (
-                                                                                            test ? (
-                                                                                                test ? (
-                                                                                                    test ? (
-                                                                                                        test ? (
-                                                                                                            test ? (
-                                                                                                                test ? (
-                                                                                                                    test ? (
-                                                                                                                        test ? (
-                                                                                                                            test ? (
-                                                                                                                                test ?
-                                                                                                                                    value :
-                                                                                                                                    other
-                                                                                                                            ) : other
-                                                                                                                        ) : other
-                                                                                                                    ) : other
-                                                                                                                ) : other
-                                                                                                            ) : other
-                                                                                                        ) : other
-                                                                                                    ) : other
-                                                                                                ) : other
-                                                                                            ) : other
-                                                                                        ) : other
-                                                                                    ) : other
-                                                                                ) : other
-                                                                            ) : other
-                                                                        ) : other
-                                                                    ) : other
-                                                                ) : other
-                                                            ) : other
-                                                        ) : other
-                                                    ) : other
-                                                ) : other
-                                            ) : other
-                                        ) : other
-                                    ) : other
-                                ) : other
-                            ) : other
-                        ) : other
-                    ) : other
-                ) : other
-            ) : other
-        ) : other
-    ) : other
+    test
+        ? (
+            test
+                ? (
+                    test
+                        ? (
+                            test
+                                ? (
+                                    test
+                                        ? (
+                                            test
+                                                ? (
+                                                    test
+                                                        ? (
+                                                            test
+                                                                ? (
+                                                                    test
+                                                                        ? (
+                                                                            test
+                                                                                ? (
+                                                                                    test
+                                                                                        ? (
+                                                                                            test
+                                                                                                ? (
+                                                                                                    test
+                                                                                                        ? (
+                                                                                                            test
+                                                                                                                ? (
+                                                                                                                    test
+                                                                                                                        ? (
+                                                                                                                            test
+                                                                                                                                ? (
+                                                                                                                                    test
+                                                                                                                                        ? (
+                                                                                                                                            test
+                                                                                                                                                ? (
+                                                                                                                                                    test
+                                                                                                                                                        ? (
+                                                                                                                                                            test
+                                                                                                                                                                ? (
+                                                                                                                                                                    test
+                                                                                                                                                                        ? (
+                                                                                                                                                                            test
+                                                                                                                                                                                ? (
+                                                                                                                                                                                    test
+                                                                                                                                                                                        ? (
+                                                                                                                                                                                            test
+                                                                                                                                                                                                ? (
+                                                                                                                                                                                                    test
+                                                                                                                                                                                                        ? (
+                                                                                                                                                                                                            test
+                                                                                                                                                                                                                ? (
+                                                                                                                                                                                                                    test
+                                                                                                                                                                                                                        ? (
+                                                                                                                                                                                                                            test
+                                                                                                                                                                                                                                ? (
+                                                                                                                                                                                                                                    test
+                                                                                                                                                                                                                                        ? (
+                                                                                                                                                                                                                                            test
+                                                                                                                                                                                                                                                ? (
+                                                                                                                                                                                                                                                    test
+                                                                                                                                                                                                                                                        ? (
+                                                                                                                                                                                                                                                            test
+                                                                                                                                                                                                                                                                ? value
+                                                                                                                                                                                                                                                                : other
+                                                                                                                                                                                                                                                        )
+                                                                                                                                                                                                                                                        : other
+                                                                                                                                                                                                                                                )
+                                                                                                                                                                                                                                                : other
+                                                                                                                                                                                                                                        )
+                                                                                                                                                                                                                                        : other
+                                                                                                                                                                                                                                )
+                                                                                                                                                                                                                                : other
+                                                                                                                                                                                                                        )
+                                                                                                                                                                                                                        : other
+                                                                                                                                                                                                                )
+                                                                                                                                                                                                                : other
+                                                                                                                                                                                                        )
+                                                                                                                                                                                                        : other
+                                                                                                                                                                                                )
+                                                                                                                                                                                                : other
+                                                                                                                                                                                        )
+                                                                                                                                                                                        : other
+                                                                                                                                                                                )
+                                                                                                                                                                                : other
+                                                                                                                                                                        )
+                                                                                                                                                                        : other
+                                                                                                                                                                )
+                                                                                                                                                                : other
+                                                                                                                                                        )
+                                                                                                                                                        : other
+                                                                                                                                                )
+                                                                                                                                                : other
+                                                                                                                                        )
+                                                                                                                                        : other
+                                                                                                                                )
+                                                                                                                                : other
+                                                                                                                        )
+                                                                                                                        : other
+                                                                                                                )
+                                                                                                                : other
+                                                                                                        )
+                                                                                                        : other
+                                                                                                )
+                                                                                                : other
+                                                                                        )
+                                                                                        : other
+                                                                                )
+                                                                                : other
+                                                                        )
+                                                                        : other
+                                                                )
+                                                                : other
+                                                        )
+                                                        : other
+                                                )
+                                                : other
+                                        )
+                                        : other
+                                )
+                                : other
+                        )
+                        : other
+                )
+                : other
+        )
+        : other
 );
 
 // An unknown item must not become the type of the following declaration.
@@ -10212,4 +10288,22 @@ std::set<std::string> RequireSuffixGroup(
     std::string_view groupName
 ) {
     return {};
+}
+
+void TernaryMultilineEdges() {
+    if (enabled) {
+        for (auto candidate : candidates) {
+            const int rank = !preferredName.empty() && EqualsInsensitive(candidateName, preferredName) ? 3 : (
+                !preferredName.empty() && (
+                    ContainsInsensitive(candidateName, preferredName) ||
+                    ContainsInsensitive(preferredName, candidateName)
+                ) ? 2 : 1
+            );
+        }
+    }
+    const std::string sectionName = key.editCardId.empty() && !config.display.layout.empty()
+        ? FormatText("layout.%s", config.display.layout.c_str())
+        : key.editCardId.empty()
+            ? "layout"
+            : FormatText("card.%s", key.editCardId.c_str());
 }

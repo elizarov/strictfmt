@@ -124,9 +124,9 @@ void FormatLayoutWriter::WriteToken(
         program_.ForceColumnZero();
     }
     if (IsCommentToken(printToken.kind)) {
-        const int commentIndent = State().atLineStart ?
-            program_.CurrentColumn(context_.structuralIndent) / std::max(1, context_.indentWidth) :
-            program_.CurrentLineIndentLevel();
+        const int commentIndent = State().atLineStart
+            ? program_.CurrentColumn(context_.structuralIndent) / std::max(1, context_.indentWidth)
+            : program_.CurrentLineIndentLevel();
         if (printToken.kind == PrintTokenKind::Comment) {
             if (!State().atLineStart) {
                 BreakLine(commentIndent, false);
@@ -139,16 +139,18 @@ void FormatLayoutWriter::WriteToken(
             BreakLine(commentIndent, false);
             return;
         }
-        const int breakModelContinuationIndent = continuationBaseIndent ?
-            *continuationBaseIndent + (*continuationBaseIndent == context_.structuralIndent ? 1 : 0) : 0;
+        const int breakModelContinuationIndent = continuationBaseIndent
+            ? *continuationBaseIndent + (*continuationBaseIndent == context_.structuralIndent ? 1 : 0)
+            : 0;
         const int continuationIndent = std::max(commentIndent, breakModelContinuationIndent);
         if (!State().atLineStart) {
             WriteComment(printToken, text, FormatOutputComment::Trailing, token.spaceBefore);
         } else {
             WriteComment(printToken, text, FormatOutputComment::Standalone);
         }
-        const PrintToken* nextToken = printToken.sourceIndex + 1 < context_.sourceTokens.size() ?
-            &context_.sourceTokens[printToken.sourceIndex + 1] : nullptr;
+        const PrintToken* nextToken = printToken.sourceIndex + 1 < context_.sourceTokens.size()
+            ? &context_.sourceTokens[printToken.sourceIndex + 1]
+            : nullptr;
         const bool continuesMacro = PrintTokenContinuesMacroLine(printToken, nextToken);
         if (
             TrailingCommentReturnsToStructuralIndent(printToken) || (

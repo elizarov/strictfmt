@@ -78,14 +78,16 @@ std::string FormatPayloadLines(std::string_view text, const FormatPreprocessorTe
     size_t start = 0;
     while (start <= normalized.size()) {
         const size_t end = normalized.find('\n', start);
-        const std::string_view rawLine = end == std::string::npos ? std::string_view(normalized).substr(start) :
-            std::string_view(normalized).substr(start, end - start);
+        const std::string_view rawLine = end == std::string::npos
+            ? std::string_view(normalized).substr(start)
+            : std::string_view(normalized).substr(start, end - start);
         const std::string_view trimmed = TrimWhitespaceView(rawLine);
         const bool include = SyntaxNodeKindHasClass(
             SyntaxNodeKindFromPreprocessorDirectiveLine(trimmed), SyntaxNodeClass::IncludeDirective
         );
-        const std::string line = include ? std::string(trimmed) :
-            NormalizeTrailingLineCommentSpacing(trimmed, policy.spacesBeforeTrailingComments);
+        const std::string line = include
+            ? std::string(trimmed)
+            : NormalizeTrailingLineCommentSpacing(trimmed, policy.spacesBeforeTrailingComments);
         lines.push_back(CanonicalizePreprocessorDirectiveLine(line, policy.spacesBeforeTrailingComments));
         if (end == std::string::npos) {
             break;
@@ -117,8 +119,9 @@ std::string FormatPreprocessorText(std::string_view text, const FormatPreprocess
     }
     const bool hasLineBreak = text.find_first_of("\r\n") != std::string_view::npos;
     return CanonicalizePreprocessorDirectiveLines(
-        hasLineBreak ? PreservePreprocessorLines(text, policy.tabWidth, policy.spacesBeforeTrailingComments) :
-            NormalizeTrailingLineCommentSpacing(
+        hasLineBreak
+            ? PreservePreprocessorLines(text, policy.tabWidth, policy.spacesBeforeTrailingComments)
+            : NormalizeTrailingLineCommentSpacing(
                 CollapseSourceWhitespace(text, policy.tabWidth), policy.spacesBeforeTrailingComments
             ),
         policy.spacesBeforeTrailingComments

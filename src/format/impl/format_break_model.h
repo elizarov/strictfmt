@@ -42,7 +42,6 @@ enum class FormatBreakChainKind : std::uint8_t {
     MemberBeforeOperator,
     StreamBeforeOperator,
     Ternary,
-    TernaryBeforeOperator,
 };
 
 enum class FormatBreakChoice {
@@ -59,8 +58,7 @@ enum class FormatBreakChoice {
     CallCompactTail,
     MemberCompactTail,
     StreamCompactTail,
-    TernaryBreakAfterQuestion,
-    TernaryBreakAfterColon,
+    TernaryCompactRows,
 };
 
 struct FormatBreakNode;
@@ -117,8 +115,6 @@ struct FormatBreakNodeData {
     bool chainPrefersSplitWhenCompactBreaks : 1 = false;
     bool chainCompactRequiresFitOnOneLine : 1 = false;
     bool chainStartsWithOperator : 1 = false;
-    bool ternaryRequiresQuestionBreak : 1 = false;
-    bool ternaryRequiresColonBreaks : 1 = false;
     bool splitTrailingBodyHeaderAtParentIndent : 1 = false;
     const SyntaxNode* bodySyntax = nullptr;
     std::optional<int> continuedBodyHeaderOwnerIndent;

@@ -1043,9 +1043,9 @@ private:
                     if (item.empty()) {
                         return;
                     }
-                    auto* value = listBranch ?
-                        BuildListItem(item, depth + 1, list->kind == SyntaxNodeKind::ParameterList) :
-                        BuildSequenceFromPointers(item, depth + 1);
+                    auto* value = listBranch
+                        ? BuildListItem(item, depth + 1, list->kind == SyntaxNodeKind::ParameterList)
+                        : BuildSequenceFromPointers(item, depth + 1);
                     if (value != nullptr) {
                         children.push_back(value);
                     }
@@ -1061,8 +1061,9 @@ private:
                         FormatBreakTokenKind(*selected) == PrintTokenKind::Preprocessor
                     )) {
                         finishItem();
-                        auto* value = FormatBreakTokenValue(*selected).structuredPreprocessor ?
-                            BuildSyntaxNode(*child, depth + 1) : BuildToken(*selected, depth + 1);
+                        auto* value = FormatBreakTokenValue(*selected).structuredPreprocessor
+                            ? BuildSyntaxNode(*child, depth + 1)
+                            : BuildToken(*selected, depth + 1);
                         if (value != nullptr) {
                             children.push_back(value);
                         }
@@ -2498,8 +2499,9 @@ private:
         if (detachTrailingComments) {
             trailingComments = DetachTrailingStandaloneComments(operand);
         }
-        const FormatBreakChainKind chainKind = op == SyntaxNodeKind::LessLess || op == SyntaxNodeKind::GreaterGreater ?
-            FormatBreakChainKind::StreamBeforeOperator : FormatBreakChainKind::AfterOperator;
+        const FormatBreakChainKind chainKind = op == SyntaxNodeKind::LessLess || op == SyntaxNodeKind::GreaterGreater
+            ? FormatBreakChainKind::StreamBeforeOperator
+            : FormatBreakChainKind::AfterOperator;
         FormatBreakNode* prefix = MatchingChain(operand, chainKind, op);
         if (prefix != nullptr) {
             forceSplit = forceSplit || prefix->forceSplit;
@@ -2875,8 +2877,9 @@ private:
             targets->forceSplit |= forceSplit;
             operators.push_back(boundary.token);
             leadingComments = std::move(boundary.comments);
-            leadingDirectives = boundary.rightBegin + 1 < children.size() ?
-                BuildSequenceFromChildren(children, boundary.rightBegin, children.size() - 1, depth + 2) : nullptr;
+            leadingDirectives = boundary.rightBegin + 1 < children.size()
+                ? BuildSequenceFromChildren(children, boundary.rightBegin, children.size() - 1, depth + 2)
+                : nullptr;
             targets->forceSplit |= leadingDirectives != nullptr;
             children = next->children;
             opIndex = *DirectOperatorIndex(*next);
@@ -2923,9 +2926,9 @@ private:
         }
         const SyntaxNodeKind operatorKind = FormatBreakTokenSyntaxKind(*token);
         chain->flatSplitIndent = ContinuesConditionalChain(node, operatorKind);
-        chain->chainKind =
-            (operatorKind == SyntaxNodeKind::LessLess || operatorKind == SyntaxNodeKind::GreaterGreater) ?
-                FormatBreakChainKind::StreamBeforeOperator : FormatBreakChainKind::AfterOperator;
+        chain->chainKind = (operatorKind == SyntaxNodeKind::LessLess || operatorKind == SyntaxNodeKind::GreaterGreater)
+            ? FormatBreakChainKind::StreamBeforeOperator
+            : FormatBreakChainKind::AfterOperator;
         if (
             node.kind == SyntaxNodeKind::BinaryExpression &&
             SyntaxNodeKindHasClass(operatorKind, SyntaxNodeClass::ChainOperator)
@@ -2993,7 +2996,7 @@ private:
         if (std::optional<FormatBreakToken> token = TokenForNode(*node.children[question])) {
             operators.push_back(*token);
         }
-        AppendConditionalBranch(node.children, question + 1, colon, operands, operators, depth);
+        operands.push_back(BuildSequenceFromChildren(node.children, question + 1, colon, depth + 1));
         if (std::optional<FormatBreakToken> token = TokenForNode(*node.children[colon])) {
             operators.push_back(*token);
         }
@@ -3008,15 +3011,35 @@ private:
         std::vector<FormatBreakToken>& operators,
         int depth
     ) {
-        if (
-            end == begin + 1 &&
-            begin < children.size() &&
-            children[begin] != nullptr &&
-            children[begin]->kind == SyntaxNodeKind::ConditionalExpression
-        ) {
-            AppendConditionalChain(*children[begin], operands, operators, depth);
-        } else {
+        size_t conditional = end;
+        for (size_t index = begin; index < end; ++index) {
+            const SyntaxNode* child = children[index];
+            if (child == nullptr || SyntaxNodeHasClass(*child, SyntaxNodeClass::Comment)) {
+                continue;
+            }
+            if (conditional != end || child->kind != SyntaxNodeKind::ConditionalExpression) {
+                operands.push_back(BuildSequenceFromChildren(children, begin, end, depth + 1));
+                return;
+            }
+            conditional = index;
+        }
+        if (conditional == end) {
             operands.push_back(BuildSequenceFromChildren(children, begin, end, depth + 1));
+            return;
+        }
+        const size_t firstOperand = operands.size();
+        AppendConditionalChain(*children[conditional], operands, operators, depth);
+        if (conditional > begin) {
+            auto prefix = BuildSequenceFromChildren(children, begin, conditional, depth + 1);
+            auto sequence = MakeNode(FormatBreakNodeKind::Sequence, depth + 1);
+            sequence->children = StoreNodePointers({prefix, operands[firstOperand]});
+            operands[firstOperand] = sequence;
+        }
+        if (conditional + 1 < end) {
+            auto suffix = BuildSequenceFromChildren(children, conditional + 1, end, depth + 1);
+            auto sequence = MakeNode(FormatBreakNodeKind::Sequence, depth + 1);
+            sequence->children = StoreNodePointers({operands.back(), suffix});
+            operands.back() = sequence;
         }
     }
 
@@ -3026,25 +3049,8 @@ private:
             return nullptr;
         }
         auto chain = MakeNode(FormatBreakNodeKind::Chain, depth);
-        const bool operatorsFirst = config_ != nullptr && config_->ternaryStyle == TernaryStyle::OperatorsFirst;
-        chain->chainKind = operatorsFirst ? FormatBreakChainKind::TernaryBeforeOperator : FormatBreakChainKind::Ternary;
-        chain->chainCompactRequiresFitOnOneLine = operatorsFirst;
-        chain->compactRequiresFit = operatorsFirst;
-        for (size_t index = operatorIndices->first + 1; index < node.children.size(); ++index) {
-            const SyntaxNode* child = node.children[index];
-            if (child == nullptr) {
-                continue;
-            }
-            const std::optional<FormatBreakToken> comment = TokenForNode(*child);
-            if (operatorsFirst || !comment || !IsCommentToken(FormatBreakTokenKind(*comment))) {
-                continue;
-            }
-            if (index < operatorIndices->second) {
-                chain->ternaryRequiresQuestionBreak = true;
-            } else if (index > operatorIndices->second) {
-                chain->ternaryRequiresColonBreaks = true;
-            }
-        }
+        chain->chainKind = FormatBreakChainKind::Ternary;
+        chain->compactRequiresFit = true;
         std::vector<FormatBreakNode*> operands;
         std::vector<FormatBreakToken> operators;
         operands.reserve(3);
@@ -3057,6 +3063,11 @@ private:
         }
         chain->operands = StoreNodePointers(operands);
         chain->operators = StoreTokens(operators);
+        std::vector<FormatBuilderStep> steps;
+        for (size_t index = 0; index < operators.size(); ++index) {
+            steps.push_back({.indent = static_cast<int>(index / 2) + 1, .breakBefore = true});
+        }
+        chain->builderSteps = model_.builderSteps.Append(steps);
         return chain;
     }
 

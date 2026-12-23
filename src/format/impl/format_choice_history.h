@@ -21,8 +21,11 @@ public:
     FormatChoiceHistory();
     ~FormatChoiceHistory();
     Handle Concat(Handle left, Handle right);
-    Handle AddChoice(Handle history, int nodeId, FormatBreakChoice choice, int indentLevel = -1);
+    Handle AddChoice(
+        Handle history, int nodeId, FormatBreakChoice choice, int indentLevel = -1, int chainBaseIndent = -1
+    );
     Handle AddAttachedOperator(Handle history, std::uint32_t sourceIndex);
+    Handle AddOperatorIndent(Handle history, std::uint32_t sourceIndex, int indent);
     std::optional<FormatBreakChoice> Find(Handle history, int nodeId);
     static FormatBreakSolution Materialize(Handle history, size_t choiceCount);
 

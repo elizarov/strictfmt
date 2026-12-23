@@ -189,21 +189,24 @@ struct TokenContext {
         inMacroValue |= kind == SyntaxNodeKind::MacroReplacementList;
         inItemSuffixMacro |= kind == SyntaxNodeKind::ItemSuffixMacro;
         ancestryFlags |= kind == SyntaxNodeKind::MacroStatementSequence ? InMacroStatementSequence : 0;
-        ancestryFlags |= (node.classes & static_cast<std::uint64_t>(SyntaxNodeClass::LeadingStreamOperatorChain)) != 0 ?
-            InLeadingStreamOperatorChain : 0;
+        ancestryFlags |= (node.classes & static_cast<std::uint64_t>(SyntaxNodeClass::LeadingStreamOperatorChain)) != 0
+            ? InLeadingStreamOperatorChain
+            : 0;
         ancestryFlags |=
-            (node.classes & static_cast<std::uint64_t>(SyntaxNodeClass::ConditionalStreamOperatorChain)) != 0 ?
-                InConditionalStreamOperatorChain : 0;
-        ancestryFlags |= (node.classes & static_cast<std::uint64_t>(SyntaxNodeClass::ConditionalBlockHeader)) != 0 ?
-            InConditionalBlockHeader : 0;
+            (node.classes & static_cast<std::uint64_t>(SyntaxNodeClass::ConditionalStreamOperatorChain)) != 0
+                ? InConditionalStreamOperatorChain
+                : 0;
+        ancestryFlags |= (node.classes & static_cast<std::uint64_t>(SyntaxNodeClass::ConditionalBlockHeader)) != 0
+            ? InConditionalBlockHeader
+            : 0;
         ancestryFlags |= kind == SyntaxNodeKind::BareMacroItem ? InBareMacroItem : 0;
         ancestryFlags |= kind == SyntaxNodeKind::MacroCallItem ? InMacroCallItem : 0;
         ancestryFlags |= kind == SyntaxNodeKind::MacroModifier ? InMacroModifier : 0;
         ancestryFlags |= kind == SyntaxNodeKind::ConcatenatedString ? InConcatenatedString : 0;
         ancestryFlags |= MacroExpansionList(node) != nullptr ? InMacroListExpansion : 0;
-        ancestryFlags |=
-            (kind == SyntaxNodeKind::TemplateArgumentList || kind == SyntaxNodeKind::TemplateParameterList) ?
-                InTemplateList : 0;
+        ancestryFlags |= (kind == SyntaxNodeKind::TemplateArgumentList || kind == SyntaxNodeKind::TemplateParameterList)
+            ? InTemplateList
+            : 0;
         if (
             node.parent != nullptr &&
             (node.parent->classes & static_cast<std::uint64_t>(SyntaxNodeClass::DeclarationScope)) != 0

@@ -149,8 +149,9 @@ struct FormatListContinuation::Impl {
             return std::nullopt;
         }
         const auto index = tree_.Owner(owner).begin;
-        return index >= begin && index < tokens_.size() && tokens_[index].node == node ? std::optional(index) :
-            std::nullopt;
+        return index >= begin && index < tokens_.size() && tokens_[index].node == node
+            ? std::optional(index)
+            : std::nullopt;
     }
 
     const SyntaxNode* FindPendingOpeningDelimiterFor(
@@ -483,8 +484,9 @@ struct FormatListContinuation::Impl {
     bool IsConditionalList(size_t index) const {
         const PrintToken& token = tokens_[index];
         const SyntaxNode* list = token.kind == PrintTokenKind::Preprocessor &&
-            PrintTokenSyntaxHasClass(token, SyntaxNodeClass::ConditionalPreprocessorOpen) ?
-            NearestPreprocessorSplitListAncestor(token) : nullptr;
+            PrintTokenSyntaxHasClass(token, SyntaxNodeClass::ConditionalPreprocessorOpen)
+                ? NearestPreprocessorSplitListAncestor(token)
+                : nullptr;
         return list != nullptr;
     }
 };

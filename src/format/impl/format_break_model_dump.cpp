@@ -106,8 +106,6 @@ std::string_view ChainKindName(FormatBreakChainKind kind) {
             return "stream-before-operator";
         case FormatBreakChainKind::Ternary:
             return "ternary";
-        case FormatBreakChainKind::TernaryBeforeOperator:
-            return "ternary-before-operator";
     }
     return "unknown";
 }
@@ -140,10 +138,8 @@ std::string_view ChoiceName(FormatBreakChoice choice) {
             return "member-compact-tail";
         case FormatBreakChoice::StreamCompactTail:
             return "stream-compact-tail";
-        case FormatBreakChoice::TernaryBreakAfterQuestion:
-            return "ternary-break-after-question";
-        case FormatBreakChoice::TernaryBreakAfterColon:
-            return "ternary-break-after-colon";
+        case FormatBreakChoice::TernaryCompactRows:
+            return "ternary-compact-rows";
     }
     return "unknown";
 }
@@ -206,6 +202,13 @@ void WriteNode(
             }
         }
     }
+    if (node.id >= 0 && static_cast<size_t>(node.id) < solution.chainBaseIndents.size()) {
+        const int selectedBase = solution.chainBaseIndents[static_cast<size_t>(node.id)];
+        if (selectedBase >= 0) {
+            WriteIndent(output, fieldIndent);
+            std::fprintf(output, "selected-chain-base-indent: %d\n", selectedBase);
+        }
+    }
     if (node.kind == FormatBreakNodeKind::Token) {
         WriteTokenField(output, fieldIndent, "text", node.token);
         WriteBooleanField(output, fieldIndent, "space-before", node.token.spaceBefore);
@@ -231,8 +234,6 @@ void WriteNode(
     WriteBooleanField(output, fieldIndent, "compact-requires-unbroken-items", node.compactRequiresUnbrokenItems);
     WriteBooleanField(output, fieldIndent, "compact-requires-fit", node.compactRequiresFit);
     WriteBooleanField(output, fieldIndent, "flat-split-indent", node.flatSplitIndent);
-    WriteBooleanField(output, fieldIndent, "ternary-requires-question-break", node.ternaryRequiresQuestionBreak);
-    WriteBooleanField(output, fieldIndent, "ternary-requires-colon-breaks", node.ternaryRequiresColonBreaks);
     WriteBooleanField(output, fieldIndent, "function-signature-has-body", node.functionSignatureHasBody);
     WriteBooleanField(output, fieldIndent, "body-header-is-lambda", node.bodyHeaderIsLambda);
     WriteBooleanField(output, fieldIndent, "body-header-single-statement-body", node.bodyHeaderSingleStatementBody);

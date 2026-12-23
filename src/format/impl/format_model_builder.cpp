@@ -285,8 +285,9 @@ SyntaxNode* BuildNode(
         TsNodeSyntaxHasClass(syntax, SyntaxNodeClass::LexicalAtom)
     ) {
         node->kind = syntax.kind;
-        node->text = TsNodeSyntaxHasClass(syntax, SyntaxNodeClass::OpaqueSource) ?
-            PreprocessorText(model, tsNode, source) : NodeText(tsNode, source);
+        node->text = TsNodeSyntaxHasClass(syntax, SyntaxNodeClass::OpaqueSource)
+            ? PreprocessorText(model, tsNode, source)
+            : NodeText(tsNode, source);
         return node;
     }
 
@@ -581,8 +582,9 @@ void GroupOpeningIncludeRuns(FormatModel& model, SyntaxNode& root) {
 
 std::string ParseProblemMessage(const ProblemNode& problem, std::string_view source) {
     const TSPoint point = ts_node_start_point(problem.node);
-    const std::string nodeType = problem.missing ? "missing " + std::string(ts_node_type(problem.node)) :
-        std::string(ts_node_type(problem.node));
+    const std::string nodeType = problem.missing
+        ? "missing " + std::string(ts_node_type(problem.node))
+        : std::string(ts_node_type(problem.node));
     return "parse failed at " + std::to_string(static_cast<int>(point.row) + 1) +
         ":" + std::to_string(static_cast<int>(point.column) + 1) +
         (nodeType == "ERROR" ? std::string{} : " near " + nodeType) +

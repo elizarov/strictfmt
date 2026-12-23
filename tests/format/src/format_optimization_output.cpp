@@ -27,14 +27,14 @@ void f4() {
     auto x = std::
         optional<
             int
-        >{} ?
-        F(
-            a,
-            b
-        ) :
-        Vector<
-            int
-        >{};
+        >{}
+            ? F(
+                a,
+                b
+            )
+            : Vector<
+                int
+            >{};
 }
 
 // list item
