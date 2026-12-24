@@ -1,5 +1,15 @@
 // case: declaration_modifier
 int customConvention Callback(int value) { return value; }
+struct Reader {
+    template <auto Method, typename... Args>
+    static void customConvention Dispatch(void* data, Args... args) noexcept {
+        try {
+            (static_cast<Reader*>(data)->*Method)(args...);
+        } catch (...) {
+            Stop();
+        }
+    }
+};
 // case: statement_argument
 void Check() {
     customCheck(auto value = Read(), Error);

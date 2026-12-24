@@ -2,11 +2,12 @@
 
 **This document has been maintained mostly by AI and has not been reviewed by a human for conciseness and clarity of presentation.**
 
-Parse errors show the original source line and a caret at the recovery location.
+Parse errors show the original source line and a caret at the reported location.
 Locations are one-based; columns count source bytes, as in tree-sitter.
 The caret counts UTF-8 grapheme clusters and preserves tabs in both lines.
-It marks the first byte of an error node or the insertion point of a missing token, including EOF.
-Recovery can begin after the actual cause; suggestions carry their own source locations.
+When a trial parse succeeds with suggested macro categories, errors point to those macro occurrences instead of recovery nodes.
+Otherwise, errors mark the first byte of an error node or the insertion point of a missing token, including EOF; suggestions carry their own source locations.
+Recovery can begin before or after the actual cause.
 
 `src/format/impl/format_auto_config.cpp` owns the heuristics.
 They run only after a failed parse, use the original syntax tree and source context, and never recognize macro names or capitalization conventions.

@@ -9,7 +9,12 @@
 // The callback returns a new, caller-owned tree. Trials never format or alter input.
 using ConfigTrialParser = std::function<TSTree*(const FormatterConfig&)>;
 
-std::string SuggestMacroConfiguration(
+struct MacroConfigurationDiagnostics {
+    std::string message;
+    bool replacesRecoveryErrors = false;
+};
+
+MacroConfigurationDiagnostics SuggestMacroConfiguration(
     TSNode root,
     std::string_view source,
     const FormatterConfig& config,

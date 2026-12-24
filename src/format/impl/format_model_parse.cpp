@@ -143,7 +143,7 @@ FormatModel ParseFormatModel(
     const TSNode root = ts_tree_root_node(tree);
     auto addSuggestions = [&](FormatModel model) {
         if (!model.parse.ok) {
-            model.parse.error += SuggestMacroConfiguration(
+            auto diagnostics = SuggestMacroConfiguration(
                 root,
                 *model.sourceText,
                 config,
@@ -159,6 +159,11 @@ FormatModel ParseFormatModel(
                 },
                 &model.parse.macroSuggestions
             );
+            if (diagnostics.replacesRecoveryErrors) {
+                model.parse.error = std::move(diagnostics.message);
+            } else {
+                model.parse.error += diagnostics.message;
+            }
         }
         return model;
     };

@@ -531,7 +531,7 @@ std::vector<size_t> Roles(const std::vector<Token>& tokens, size_t i, std::strin
 
 }  // namespace
 
-std::string SuggestMacroConfiguration(
+MacroConfigurationDiagnostics SuggestMacroConfiguration(
     TSNode root,
     std::string_view source,
     const FormatterConfig& config,
@@ -550,8 +550,10 @@ std::string SuggestMacroConfiguration(
             originalTokens[i + 1].text == "implementation" ||
             originalTokens[i + 1].text == "protocol"
         )) {
-            return
-                "\nnote: Objective-C declarations are not supported by the C++ parser; macro configuration cannot supply that grammar";
+            return {
+                .message =
+                    "\nnote: Objective-C declarations are not supported by the C++ parser; macro configuration cannot supply that grammar"
+            };
         }
     }
     std::set<std::string> bindings;
@@ -785,6 +787,9 @@ std::string SuggestMacroConfiguration(
             }
         }
     }
+    // A complete trial parse explains the recovery cascade with macro use sites.
+    // Partial trials and timeout fallbacks only provide supplementary hints.
+    const bool resolved = current && problems.empty();
     std::string result;
     for (const auto& token : originalTokens) {
         if (!token.identifier) {
@@ -819,7 +824,11 @@ std::string SuggestMacroConfiguration(
             entries->push_back({category.name, std::string(token.text)});
         }
         const auto point = ts_node_start_point(token.node);
-        result += "\nhint at " + std::to_string(point.row + 1) +
+        if (!result.empty() || !resolved) {
+            result += '\n';
+        }
+        result += std::string(resolved ? "parse failed at " : "hint at ") +
+            std::to_string(point.row + 1) +
             ":" + std::to_string(point.column + 1) +
             ": if '" + std::string(token.text) +
             "' is a macro, consider adding it to MacroCategories." + category.name +
@@ -829,7 +838,8 @@ std::string SuggestMacroConfiguration(
     if ((exhausted || timedOut) && !problems.empty()) {
         result += "\nnote: macro suggestion search reached its diagnostic budget; further configuration may be needed";
     }
-    return result;
+    const bool replacesRecoveryErrors = resolved && !result.empty();
+    return {std::move(result), replacesRecoveryErrors};
 }
 
 void PrintMacroConfigurationTip(FILE* output, const std::vector<MacroConfigurationSuggestion>& suggestions) {

@@ -65,15 +65,20 @@ void TestMacroSuggestionTrialTimeout() {
             return nullptr;
         });
     Check(
-        suggestions.find("MacroCategories.StatementPrefixMacros") != std::string::npos,
+        suggestions.message.find("MacroCategories.StatementPrefixMacros") != std::string::npos,
         "statement-body context survives trial timeout"
     );
-    Check(suggestions.find("if 'platform'") == std::string::npos, "preprocessor conditions are not statement prefixes");
     Check(
-        suggestions.find("consider adding it to MacroCategories.StatementPrefixMacros list;") != std::string::npos,
+        suggestions.message.find("if 'platform'") == std::string::npos,
+        "preprocessor conditions are not statement prefixes"
+    );
+    Check(
+        suggestions.message.find("consider adding it to MacroCategories.StatementPrefixMacros list;") !=
+            std::string::npos,
         "timeout fallback must use the concise suggestion wording"
     );
-    Check(suggestions.find("diagnostic budget") != std::string::npos, "timeout is reported");
+    Check(suggestions.message.find("diagnostic budget") != std::string::npos, "timeout is reported");
+    Check(!suggestions.replacesRecoveryErrors, "timeout fallback preserves recovery diagnostics");
     Check(ts_node_has_error(ts_tree_root_node(tree.get())), "suggestions preserve the original failure");
 }
 

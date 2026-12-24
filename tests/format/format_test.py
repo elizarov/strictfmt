@@ -1616,13 +1616,17 @@ class FormatCommandTests(unittest.TestCase):
         source = read_fixture(Path("src/format_auto_config_input.cpp"))
         with tempfile.TemporaryDirectory(dir=TEST_TEMP_ROOT) as temp_dir:
             config = Path(temp_dir) / ".cpp-format"
-            config.write_text("")
-            result = native_format("--stdin", "--style", str(config), input_text=source)
-            self.assertEqual(1, result.returncode, result.stderr)
-            self.assertEqual("", result.stdout)
-            self.assertNotIn("near ERROR", result.stderr)
-            self.assertNotIn("diagnostic budget", result.stderr)
-            self.assertEqual(read_fixture(Path("src/format_auto_config_output.txt")), result.stderr)
+            for mode in ((), ("--lint-only",)):
+                with self.subTest(mode=mode):
+                    config.write_text("Lint:\n  Naming:\n    Functions:\n      Kinds: Function\n" if mode else "")
+                    result = native_format(
+                        "--stdin", *mode, "--style", str(config), input_text=source, validate=not mode
+                    )
+                    self.assertEqual(1, result.returncode, result.stderr)
+                    self.assertEqual("", result.stdout)
+                    self.assertNotIn("near ERROR", result.stderr)
+                    self.assertNotIn("diagnostic budget", result.stderr)
+                    self.assertEqual(read_fixture(Path("src/format_auto_config_output.txt")), result.stderr)
             hints = re.findall(r"if '(.*?)' is a macro, consider adding it to MacroCategories\.(\w+)", result.stderr)
             entries = {}
             for macro, category in hints:
@@ -1739,6 +1743,27 @@ class FormatCommandTests(unittest.TestCase):
             hints = re.findall(r"if '(.*?)' is a macro, consider adding it to MacroCategories\.(\w+)", result.stderr)
             self.assertEqual([("prefix", "ExpressionPrefixMacros"), ("defer", "StatementPrefixMacros"),
                               ("defer", "StatementPrefixMacros")], hints, result.stderr)
+
+    def test_macro_suggestions_preserve_unresolved_syntax_errors(self) -> None:
+        source = (
+            "void Check() {\n"
+            "    customScope { if (ready) Work(); };\n"
+            "    int = value;\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory(prefix="autoconfig_", dir=TEST_TEMP_ROOT) as temp_dir:
+            config = Path(temp_dir) / ".cpp-format"
+            for settings in ("", "MacroCategories:\n  StatementPrefixMacros:\n    - customScope\n"):
+                with self.subTest(config=settings):
+                    config.write_text(settings, encoding="utf-8")
+                    result = native_format("--stdin", "--style", str(config), input_text=source)
+                    self.assertEqual(1, result.returncode, result.stderr)
+                    self.assertEqual("", result.stdout)
+                    self.assertIn("parse failed at 3:9\n  |     int = value;\n  |         ^", result.stderr)
+                    if not settings:
+                        self.assertIn("hint at 2:5: if 'customScope' is a macro", result.stderr)
+                    else:
+                        self.assertNotIn("hint at", result.stderr)
 
     def test_macro_suggestions_use_local_complete_item_definition(self) -> None:
         source = "#define emit const auto log = Get();\nvoid f() {\n emit\n log << value;\n}\n"
