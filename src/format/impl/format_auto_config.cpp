@@ -363,15 +363,26 @@ std::vector<size_t> Candidates(
             for (TSNode node = ts_node_parent(tokens[center].node); !ts_node_is_null(node); node = ts_node_parent(node))
             {
                 const auto type = NodeType(node);
-                if (type != "call_expression" && type != "function_definition" && type != "macro_type_specifier") {
+                const bool declaration =
+                    type == "declaration" || type == "field_declaration" || type == "function_definition";
+                if (!declaration && type != "call_expression" && type != "macro_type_specifier") {
                     continue;
                 }
                 const size_t start = ts_node_start_byte(node);
+                size_t end = start + 1;
+                const TSNode declarator = NodeField(node, "declarator");
+                if (declaration && !ts_node_is_null(declarator)) {
+                    // A missing annotation can turn a function body into an
+                    // initializer far from its attributed, multiline header.
+                    end = std::max(end, size_t{ts_node_start_byte(declarator)} + 1);
+                }
                 auto first = std::lower_bound(tokens.begin(), tokens.end(), start, [](const Token& token, size_t pos) {
                     return ts_node_start_byte(token.node) < pos;
                 });
-                if (first != tokens.end() && first->identifier) {
-                    selected.insert(first - tokens.begin());
+                for (auto it = first; it != tokens.end() && ts_node_start_byte(it->node) < end; ++it) {
+                    if (it->identifier) {
+                        selected.insert(it - tokens.begin());
+                    }
                 }
             }
         }

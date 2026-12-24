@@ -1,0 +1,4 @@
+<stdin>: parse failed at 1:15: if 'customAnnotation' is a macro, consider adding it to MacroCategories.DeclarationModifierMacros list; the token can annotate a declaration.
+  | [[nodiscard]] customAnnotation ns::Result Build(
+  |               ^
+Tip: use --auto-config <path> to add suggested macro entries to a .cpp-format configuration; review the entries and rerun.

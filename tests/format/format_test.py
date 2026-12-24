@@ -1644,6 +1644,40 @@ class FormatCommandTests(unittest.TestCase):
             fixed = native_format("--stdin", "--style", str(config), input_text=source)
             self.assertEqual(0, fixed.returncode, fixed.stderr)
 
+    def test_macro_suggestions_find_multiline_declaration_headers(self) -> None:
+        source = read_fixture(Path("src/format_auto_config_declaration_input.cpp"))
+        expected = read_fixture(Path("src/format_auto_config_declaration_output.txt"))
+        variants = {
+            "golden": source,
+            "separate_attribute": source.replace("[[nodiscard]] ", "[[nodiscard]]\n"),
+            "after_type": source.replace("customAnnotation ns::Result", "ns::Result customAnnotation"),
+            "template_return": source.replace("ns::Result", "ns::Result<Value>"),
+            "member": "struct Reader {\n" + source + "};\n",
+        }
+        with tempfile.TemporaryDirectory(prefix="autoconfig_", dir=TEST_TEMP_ROOT) as temp_dir:
+            config = Path(temp_dir) / ".cpp-format"
+            for name, text in variants.items():
+                for newline in ("\n", "\r\n"):
+                    with self.subTest(case=name, newline=repr(newline)):
+                        config.write_text("", encoding="utf-8")
+                        input_text = text.replace("\n", newline)
+                        result = native_format("--stdin", "--style", str(config), input_text=input_text)
+                        self.assertEqual(1, result.returncode, result.stderr)
+                        self.assertEqual("", result.stdout)
+                        self.assertEqual(1, result.stderr.count("parse failed at"), result.stderr)
+                        self.assertIn("if 'customAnnotation' is a macro, consider adding it to MacroCategories.DeclarationModifierMacros", result.stderr)
+                        if name == "golden":
+                            self.assertEqual(expected, result.stderr)
+                        config.write_text("MacroCategories:\n  DeclarationModifierMacros:\n    - customAnnotation\n", encoding="utf-8")
+                        fixed = native_format("--stdin", "--style", str(config), input_text=input_text)
+                        self.assertEqual(0, fixed.returncode, fixed.stderr)
+            config.write_text("", encoding="utf-8")
+            invalid = source.replace("customAnnotation ", "").replace("const auto& value = input.value;", "int = value;")
+            result = native_format("--stdin", "--style", str(config), input_text=invalid)
+            self.assertEqual(1, result.returncode, result.stderr)
+            self.assertIn("parse failed at 5:9", result.stderr)
+            self.assertNotIn("is a macro", result.stderr)
+
     def test_macro_configuration_suggestions_for_documented_parse_failures(self) -> None:
         # Derive expectations from the documented roles, then rename every macro.
         # This keeps the diagnostic heuristics independent of fixture spellings.

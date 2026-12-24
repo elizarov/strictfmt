@@ -19,7 +19,8 @@ Original-source lexical checks exclude quoted words even when recovery has miscl
 
 ## Context and categories
 
-Candidates come from recovered error spans, nearby source lines, enclosing calls, and original block headers, including the header preceding an `else` body.
+Candidates come from recovered error spans, nearby source lines, enclosing calls, declaration prefixes, and original block headers, including the header preceding an `else` body.
+Declaration prefixes include attributes and the beginning of the declarator, so modifiers around a return type are considered even when recovery starts inside a multiline function's body.
 The following contexts determine which categories are tried:
 
 | Context | Candidate categories |
