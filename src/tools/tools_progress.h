@@ -27,4 +27,5 @@ private:
     std::chrono::steady_clock::time_point started_;
     bool enabled_ = false;
     size_t previousLength_ = 0;
+    std::chrono::steady_clock::time_point lastUpdate_;
 };

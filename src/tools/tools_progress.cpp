@@ -42,15 +42,24 @@ void ToolFileProgress::Update(size_t completedFiles, size_t totalFiles, bool sca
     if (!enabled_) {
         return;
     }
+    const auto now = std::chrono::steady_clock::now();
+    if (
+        previousLength_ != 0 &&
+        (scanning || completedFiles != totalFiles) &&
+        now - lastUpdate_ < std::chrono::milliseconds(50)
+    ) {
+        return;
+    }
     const std::string progress = label_ +
         " completed " + FormatCount(static_cast<int>(completedFiles)) +
         "/" + FormatCount(static_cast<int>(totalFiles)) +
         (scanning ? "+ files (scanning) in " : " files in ") +
-        FormatToolElapsed(std::chrono::steady_clock::now() - started_);
+        FormatToolElapsed(now - started_);
     const std::string padding(previousLength_ > progress.size() ? previousLength_ - progress.size() : 0, ' ');
     std::fprintf(output_, "\r%s%s", progress.c_str(), padding.c_str());
     std::fflush(output_);
     previousLength_ = progress.size();
+    lastUpdate_ = now;
 }
 
 void ToolFileProgress::Finish() { Clear(); }

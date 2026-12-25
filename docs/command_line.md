@@ -77,10 +77,14 @@ unified diffs, and to stdout otherwise.
 
 For file inputs, a terminal shows an updating progress line with
 completed/discovered file counts and elapsed time. A `+` and `(scanning)` mark
-ongoing discovery; the total becomes fixed once scanning finishes. With
-`--verbose`, start and completion lines replace this display, even outside a
-terminal. Each includes the file's discovery index, current total, and absolute
-path; completion also includes elapsed time. Lines follow worker execution order.
+ongoing discovery; the total becomes fixed once scanning finishes. In `-i` mode,
+a separate `write` progress line tracks changed files as they are written.
+
+With `--verbose`, per-file start and completion lines replace these displays,
+even outside a terminal. Each includes the file's index within the phase, total,
+and absolute path; completion also includes elapsed time. Formatting lines follow
+worker execution order; writing lines follow output order and include only changed
+files.
 
 Final summaries report file counts, changed/total lines of code (LOC), elapsed
 time, and any ignored files or errors. Checks report changes needed; formatting

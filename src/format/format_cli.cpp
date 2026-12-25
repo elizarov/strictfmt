@@ -521,20 +521,47 @@ int RunFormat(int argc, char** argv) {
         failed = true;
     }
     if (!failed || options.mode == FormatMode::Diff) {
+        ToolFileProgress writeProgress(
+            summary, "write", start, !options.verbose && options.mode == FormatMode::InPlace && changedCount > 0
+        );
+        size_t processedWrites = 0;
+        writeProgress.Update(0, changedCount, false);
         for (const PendingFileFormat& pending : pendingResults) {
             if (options.mode == FormatMode::Stdout) {
                 SetBinaryMode(stdout);
                 std::fwrite(pending.result.formatted.data(), 1, pending.result.formatted.size(), stdout);
             } else if (options.mode == FormatMode::InPlace && pending.result.changed) {
-                if (!WriteFileBinary(pending.file, pending.result.formatted)) {
+                if (options.verbose) {
+                    PrintVerboseFileProgress(
+                        summary, verboseOutputMutex, processedWrites, changedCount, false, "Writing", pending.file
+                    );
+                }
+                const auto writeStart = std::chrono::steady_clock::now();
+                const bool written = WriteFileBinary(pending.file, pending.result.formatted);
+                if (!written) {
+                    writeProgress.Finish();
                     std::fprintf(stderr, "Failed to write %s\n", pending.file.c_str());
                     failed = true;
                 }
+                if (options.verbose) {
+                    PrintVerboseFileProgress(
+                        summary,
+                        verboseOutputMutex,
+                        processedWrites,
+                        changedCount,
+                        false,
+                        written ? "Written" : "Write failed",
+                        pending.file,
+                        std::chrono::steady_clock::now() - writeStart
+                    );
+                }
+                writeProgress.Update(++processedWrites, changedCount, false);
             } else if (options.mode == FormatMode::Diff && pending.result.changed) {
                 SetBinaryMode(stdout);
                 std::fwrite(pending.diff.data(), 1, pending.diff.size(), stdout);
             }
         }
+        writeProgress.Finish();
     }
     if (options.mode == FormatMode::LintOnly) {
         std::fprintf(
